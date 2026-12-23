@@ -6,6 +6,14 @@
 
 A small Go host that runs plugins as independent processes. Its versioned JSON contract supports text and multimodal messages, so providers can be added without coupling them to the host.
 
+## Advantages
+
+- Provider implementations stay isolated from the Go host and can be replaced without changing the core protocol.
+- Strict JSON validation, environment allowlists, bounded output, and timeout handling reduce integration failures and secret leakage.
+- The mock plugin provides a key-free smoke test for local development and GitHub Actions.
+- Lifecycle logs, CI checks, SHA-256 checksums, and `amd64`/`arm64` archives make releases reproducible and diagnosable.
+- The protocol is versioned and plugin processes are independent, which supports a small, controlled extension surface.
+
 ## Logging and observability
 
 The host writes lifecycle logs to `stderr` in this order: UTC timestamp, elapsed time, level, and message. Levels use colors compatible with terminals and GitHub Actions:
