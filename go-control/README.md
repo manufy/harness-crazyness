@@ -1,32 +1,34 @@
 ![go-control logo: control flow connected to a plugin](assets/logo.svg)
 
-# go-control — harness experimental Go + Python
+[English](README.md) | [Español](README.es.md)
 
-Host Go pequeño que ejecuta plugins como procesos independientes. El contrato JSON versionado admite mensajes con partes textuales y multimodales; se pueden añadir proveedores sin acoplarlos al host.
+# go-control — experimental Go + Python harness
 
-## Registro y observabilidad
+A small Go host that runs plugins as independent processes. Its versioned JSON contract supports text and multimodal messages, so providers can be added without coupling them to the host.
 
-El host escribe logs de ciclo de vida en `stderr`, en este orden: fecha UTC, tiempo transcurrido desde el inicio, nivel y mensaje. Los niveles usan colores compatibles con terminal y GitHub Actions:
+## Logging and observability
 
-- `INFO` azul: inicio del harness.
-- `LOAD` magenta: carga y validación básica de la petición.
-- `RUN` azul: selección y ejecución del plugin.
-- `OK` verde: respuesta válida y finalización.
-- `ERROR` rojo: errores y respuesta fallida.
+The host writes lifecycle logs to `stderr` in this order: UTC timestamp, elapsed time, level, and message. Levels use colors compatible with terminals and GitHub Actions:
 
-En GitHub Actions, la salida del plugin aparece dentro de un grupo plegable y los errores generan una anotación. Los logs no muestran claves, payloads completos ni datos base64.
+- `INFO` (blue): harness startup.
+- `LOAD` (magenta): request loading and basic validation.
+- `RUN` (blue): plugin selection and execution.
+- `OK` (green): valid response and successful completion.
+- `ERROR` (red): errors and failed responses.
 
-## Probar gratis desde GitHub Mobile, sin API key
+In GitHub Actions, plugin output appears in a collapsible group and errors create an annotation. Logs do not expose keys, full payloads, or base64 data.
 
-El workflow manual ofrece el proveedor **mock**, que no llama a un LLM, no necesita claves y devuelve una respuesta simulada. Sirve para comprobar el runner remoto, Go, Python, el contrato y el workflow.
+## Try it for free with no API key
 
-El workflow está en `.github/workflows/go-control.yml`, la ubicación que GitHub Actions detecta.
+The manual workflow offers a **mock** provider that makes no LLM calls, requires no keys, and returns a simulated response. It can verify the remote runner, Go, Python, protocol, and workflow.
 
-## Integración continua y releases
+The workflow is in `.github/workflows/go-control.yml`, where GitHub Actions detects it.
 
-La integración continua se ejecuta en cada pull request y en cada push de rama. Valida los paquetes Go con `go test` y `go vet`, comprueba la sintaxis de los plugins Python y ejecuta el harness con el plugin mock.
+## Continuous integration and releases
 
-Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions vuelve a ejecutar las validaciones y publica un GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de sus sumas SHA-256. Cada archivo incluye el binario, los plugins y este README. Se requiere Python 3 para ejecutar los plugins.
+CI runs on every pull request and branch push. It tests Go packages with `go test` and `go vet`, checks Python plugin syntax, and runs the harness with the mock plugin.
+
+To publish a version, create and push a tag using the `vX.Y.Z` format (for example, `v0.1.0`). GitHub Actions reruns the checks and publishes a GitHub Release with `.tar.gz` archives for Linux `amd64` and `arm64`, along with SHA-256 checksums. Each archive contains the binary, plugins, and this README. Python 3 is required to run the plugins.
 
 Los tags con un sufijo de prerelease, como `v0.0.0-test.1`, se publican como prereleases y no reemplazan la versión marcada como **Latest**.
 
@@ -37,28 +39,28 @@ Después de descargar `checksums.txt` y los paquetes en el mismo directorio, ver
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz
 cd go-control-linux-amd64
-./go-control --text "Hola" -- python3 plugins/mock/main.py
+./go-control --text "Hello" -- python3 plugins/mock/main.py
 ```
 
-## Usar un modelo real
+## Use a real model
 
-Selecciona `openrouter` en el workflow y configura el Actions secret `OPENROUTER_API_KEY`. Usa `openrouter/free` o un ID terminado en `:free`.
+Select `openrouter` in the workflow and configure the `OPENROUTER_API_KEY` Actions secret. Use `openrouter/free` or a model ID ending in `:free`.
 
-Para cualquier proveedor compatible con la API OpenAI, configura la variable `LLM_BASE_URL` y el secret `LLM_API_KEY`.
+For any OpenAI-compatible provider, configure the `LLM_BASE_URL` variable and `LLM_API_KEY` secret.
 
-**Seguridad:** nunca pongas claves en archivos, prompts o logs.
+**Security:** never put keys in files, prompts, or logs.
 
-## Ejecutar localmente
+## Run locally
 
 ```sh
 cd go-control
-go run ./cmd/harness --text "Hola" -- python3 plugins/mock/main.py
+go run ./cmd/harness --text "Hello" -- python3 plugins/mock/main.py
 ```
 
-## Multimodalidad y extensión
+## Multimodality and extensions
 
-El contrato de protocolo v1 acepta partes `text` e `image` (JPEG, PNG, GIF o WebP; imágenes en base64, sin URL remotas). Audio y vídeo todavía no están implementados. Los plugins pueden admitir un subconjunto de las modalidades del contrato.
+Protocol v1 accepts `text` and `image` parts (JPEG, PNG, GIF, or WebP; images must be base64, with no remote URLs). Audio and video are not implemented yet. Plugins may support a subset of the modalities in the contract.
 
-Las peticiones y respuestas se validan estrictamente: se rechazan campos desconocidos, versiones no admitidas, roles o modalidades inválidos y JSON adicional después del objeto. Los límites actuales son 20 MiB por petición, 64 mensajes, 128 partes, 64 KiB por texto, 8 MiB por imagen y 1 MiB por respuesta del plugin. El plugin tiene dos minutos para responder. Su `stderr` no se reenvía al log, su salida estándar debe contener únicamente la respuesta JSON del protocolo y recibe solo las variables de entorno necesarias para los proveedores integrados.
+Requests and responses are validated strictly: unknown fields, unsupported versions, invalid roles or modalities, and trailing JSON are rejected. Current limits are 20 MiB per request, 64 messages, 128 parts, 64 KiB per text part, 8 MiB per image, and 1 MiB per plugin response. Plugins have two minutes to respond. Plugin `stderr` is not forwarded to the log, standard output must contain only the protocol JSON response, and each plugin receives only the environment variables needed by its built-in provider.
 
-Los plugins se ejecutan como procesos del usuario actual; esto no es un sandbox. Ejecuta únicamente plugins de confianza: pueden acceder a los archivos y recursos del sistema disponibles para ese usuario.
+Plugins run as the current user; this is not a sandbox. Only run trusted plugins: they can access the files and system resources available to that user.
