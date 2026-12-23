@@ -26,6 +26,8 @@ La integración continua se ejecuta en cada pull request y en cada push de rama.
 
 Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions vuelve a ejecutar las validaciones y publica un GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de sus sumas SHA-256. Cada archivo incluye el binario, los plugins y este README. Se requiere Python 3 para ejecutar los plugins.
 
+Los tags con un sufijo de prerelease, como `v0.0.0-test.1`, se publican como prereleases y no reemplazan la versión marcada como **Latest**.
+
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz
 cd go-control-linux-amd64

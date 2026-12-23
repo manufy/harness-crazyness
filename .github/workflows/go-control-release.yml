@@ -56,4 +56,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
-        run: gh release create "$RELEASE_TAG" go-control/dist/*.tar.gz go-control/dist/checksums.txt --generate-notes
+        run: |
+          release_flags=()
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            release_flags+=(--prerelease --latest=false)
+          fi
+          gh release create "$RELEASE_TAG" go-control/dist/*.tar.gz go-control/dist/checksums.txt --generate-notes "${release_flags[@]}"
