@@ -1,0 +1,519 @@
+---
+const apiBase =
+  import.meta.env.PUBLIC_GO_CONTROL_API_URL ?? "";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Chat local con expertos de IA especializados, ejecutados por go-control."
+    />
+    <meta name="theme-color" content="#101522" />
+    <title>go-control — Expertos</title>
+  </head>
+  <body>
+    <main id="app" data-api-base={apiBase}>
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="go-control">
+          <span class="brand-mark" aria-hidden="true">g</span>
+          <span>go-control</span>
+        </a>
+        <div class="topbar-actions">
+          <span class="local-badge"><span></span><span data-i18n="local">LOCAL</span></span>
+          <label class="sr-only" for="language" data-i18n="languageLabel">Idioma</label>
+          <select id="language" class="language-select" aria-label="Language">
+            <option value="es">ES</option>
+            <option value="en">EN</option>
+          </select>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="experts-panel">
+          <div class="eyebrow" data-i18n="workspace">ESPACIO DE TRABAJO</div>
+          <h1 data-i18n="expertsTitle">Expertos</h1>
+          <p class="panel-intro" data-i18n="expertsIntro">
+            Elige un especialista. Cada perfil combina una responsabilidad con un modelo.
+          </p>
+
+          <label class="field-label" for="expert-select" data-i18n="chooseExpert">
+            Especialista
+          </label>
+          <select id="expert-select" class="expert-select" disabled>
+            <option data-i18n="loading">Cargando perfiles…</option>
+          </select>
+
+          <section id="expert-card" class="expert-card" aria-live="polite">
+            <div class="expert-icon" aria-hidden="true">✳</div>
+            <h2 id="expert-name" data-i18n="selectExpert">Selecciona un experto</h2>
+            <p id="expert-description"></p>
+            <div id="expert-capabilities" class="capabilities"></div>
+            <div class="provider-line">
+              <span class="provider-dot"></span>
+              <span id="expert-provider">—</span>
+            </div>
+          </section>
+
+          <div class="sidebar-note">
+            <span class="note-icon" aria-hidden="true">⌁</span>
+            <p data-i18n="privacyNote">
+              Tus claves se quedan en el proceso local de Go; el navegador no las recibe.
+            </p>
+          </div>
+        </aside>
+
+        <section class="chat-panel" aria-label="Expert chat">
+          <div class="chat-heading">
+            <div>
+              <div class="eyebrow" data-i18n="conversation">CONVERSACIÓN</div>
+              <h2 id="chat-title" data-i18n="newConversation">Nueva conversación</h2>
+            </div>
+            <button id="clear-chat" class="clear-button" type="button" disabled>
+              <span aria-hidden="true">↻</span>
+              <span data-i18n="clear">Limpiar</span>
+            </button>
+          </div>
+
+          <div id="connection-banner" class="connection-banner" role="status">
+            <span class="connection-dot"></span>
+            <span id="connection-text" data-i18n="connecting">Conectando con el servicio local…</span>
+          </div>
+
+          <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions">
+            <div id="welcome" class="welcome">
+              <div class="welcome-mark" aria-hidden="true">✳</div>
+              <h3 data-i18n="welcomeTitle">Una pregunta. El experto adecuado.</h3>
+              <p data-i18n="welcomeBody">
+                Selecciona un perfil y empieza una conversación. El experto aplica su especialidad a cada respuesta.
+              </p>
+              <div class="suggestions">
+                <button type="button" data-prompt="Review this Go function for correctness and edge cases.">
+                  <span aria-hidden="true">⌘</span>
+                  <span data-i18n="suggestionReview">Revisar código</span>
+                </button>
+                <button type="button" data-prompt="Explain the trade-offs in this technical design.">
+                  <span aria-hidden="true">◇</span>
+                  <span data-i18n="suggestionExplain">Explicar una decisión técnica</span>
+                </button>
+                <button type="button" data-prompt="Help me write clear documentation for this feature.">
+                  <span aria-hidden="true">≋</span>
+                  <span data-i18n="suggestionDocs">Redactar documentación</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <form id="composer" class="composer">
+            <label class="sr-only" for="prompt" data-i18n="promptLabel">Tu mensaje</label>
+            <textarea
+              id="prompt"
+              name="prompt"
+              rows="1"
+              maxlength="65536"
+              placeholder="Escribe tu mensaje…"
+              data-i18n-placeholder="promptPlaceholder"
+              required
+              disabled
+            ></textarea>
+            <div class="composer-footer">
+              <span class="composer-hint" data-i18n="enterHint">Intro para enviar · Mayús+Intro para nueva línea</span>
+              <button id="send" class="send-button" type="submit" disabled>
+                <span data-i18n="send">Enviar</span>
+                <span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </form>
+          <p id="error-message" class="error-message" role="alert" hidden></p>
+          <footer class="footer-note" data-i18n="footer">
+            go-control ejecuta perfiles expertos mediante proveedores intercambiables.
+          </footer>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
+
+<script>
+  const translations = {
+    es: {
+      local: "LOCAL",
+      languageLabel: "Idioma",
+      workspace: "ESPACIO DE TRABAJO",
+      expertsTitle: "Expertos",
+      expertsIntro: "Elige un especialista. Cada perfil combina una responsabilidad con un modelo.",
+      chooseExpert: "Especialista",
+      loading: "Cargando perfiles…",
+      selectExpert: "Selecciona un experto",
+      privacyNote: "Tus claves se quedan en el proceso local de Go; el navegador no las recibe.",
+      conversation: "CONVERSACIÓN",
+      newConversation: "Nueva conversación",
+      clear: "Limpiar",
+      connecting: "Conectando con el servicio local…",
+      connected: "Servicio local conectado",
+      disconnected: "No se pudo conectar con el servicio local",
+      welcomeTitle: "Una pregunta. El experto adecuado.",
+      welcomeBody: "Selecciona un perfil y empieza una conversación. El experto aplica su especialidad a cada respuesta.",
+      suggestionReview: "Revisar código",
+      suggestionExplain: "Explicar una decisión técnica",
+      suggestionDocs: "Redactar documentación",
+      promptLabel: "Tu mensaje",
+      promptPlaceholder: "Escribe tu mensaje…",
+      enterHint: "Intro para enviar · Mayús+Intro para nueva línea",
+      send: "Enviar",
+      footer: "go-control ejecuta perfiles expertos mediante proveedores intercambiables.",
+      thinking: "El experto está pensando…",
+      unknownError: "No se pudo completar la petición.",
+      emptyResponse: "El experto no devolvió texto.",
+      provider: "Proveedor",
+      profileCount: (count) => `${count} perfiles disponibles`,
+    },
+    en: {
+      local: "LOCAL",
+      languageLabel: "Language",
+      workspace: "WORKSPACE",
+      expertsTitle: "Experts",
+      expertsIntro: "Choose a specialist. Each profile combines a responsibility with a model.",
+      chooseExpert: "Specialist",
+      loading: "Loading profiles…",
+      selectExpert: "Select an expert",
+      privacyNote: "Your keys stay in the local Go process; the browser never receives them.",
+      conversation: "CONVERSATION",
+      newConversation: "New conversation",
+      clear: "Clear",
+      connecting: "Connecting to the local service…",
+      connected: "Local service connected",
+      disconnected: "Could not connect to the local service",
+      welcomeTitle: "One question. The right expert.",
+      welcomeBody: "Choose a profile and start a conversation. The expert applies its specialty to every response.",
+      suggestionReview: "Review code",
+      suggestionExplain: "Explain a technical decision",
+      suggestionDocs: "Write documentation",
+      promptLabel: "Your message",
+      promptPlaceholder: "Write your message…",
+      enterHint: "Enter to send · Shift+Enter for a new line",
+      send: "Send",
+      footer: "go-control runs expert profiles through interchangeable providers.",
+      thinking: "The expert is thinking…",
+      unknownError: "The request could not be completed.",
+      emptyResponse: "The expert returned no text.",
+      provider: "Provider",
+      profileCount: (count) => `${count} profiles available`,
+    },
+  };
+
+  const app = document.querySelector("#app");
+  const developmentApiBase = window.location.port === "4321" ? "http://127.0.0.1:8080" : "";
+  const apiBase = (app.dataset.apiBase || developmentApiBase).replace(/\/$/, "");
+  const expertSelect = document.querySelector("#expert-select");
+  const languageSelect = document.querySelector("#language");
+  const expertName = document.querySelector("#expert-name");
+  const expertDescription = document.querySelector("#expert-description");
+  const expertCapabilities = document.querySelector("#expert-capabilities");
+  const expertProvider = document.querySelector("#expert-provider");
+  const chatTitle = document.querySelector("#chat-title");
+  const messagesElement = document.querySelector("#messages");
+  const welcome = document.querySelector("#welcome");
+  const composer = document.querySelector("#composer");
+  const prompt = document.querySelector("#prompt");
+  const sendButton = document.querySelector("#send");
+  const clearButton = document.querySelector("#clear-chat");
+  const errorMessage = document.querySelector("#error-message");
+  const connectionText = document.querySelector("#connection-text");
+  const connectionBanner = document.querySelector("#connection-banner");
+  let language = navigator.language.toLowerCase().startsWith("es") ? "es" : "en";
+  let experts = [];
+  let selectedExpert = null;
+  let conversation = [];
+  let sending = false;
+
+  function t(key, ...args) {
+    const value = translations[language][key];
+    return typeof value === "function" ? value(...args) : value;
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    languageSelect.value = language;
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
+      const key = element.dataset.i18n;
+      if (translations[language][key]) element.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+      element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+  }
+
+  function setConnection(connected) {
+    connectionText.textContent = connected ? t("connected") : t("disconnected");
+    connectionBanner.classList.toggle("is-connected", connected);
+    connectionBanner.classList.toggle("is-disconnected", !connected);
+    prompt.disabled = !connected || !selectedExpert || sending;
+    sendButton.disabled = !connected || !selectedExpert || sending;
+  }
+
+  function setError(message) {
+    errorMessage.textContent = message;
+    errorMessage.hidden = !message;
+  }
+
+  function renderExpert() {
+    if (!selectedExpert) return;
+    expertName.textContent = selectedExpert.name;
+    expertDescription.textContent = selectedExpert.description;
+    expertProvider.textContent = `${t("provider")}: ${selectedExpert.provider}${selectedExpert.model ? ` · ${selectedExpert.model}` : ""}`;
+    expertCapabilities.replaceChildren();
+    selectedExpert.capabilities.forEach((capability) => {
+      const tag = document.createElement("span");
+      tag.className = "capability";
+      tag.textContent = capability;
+      expertCapabilities.append(tag);
+    });
+    chatTitle.textContent = selectedExpert.name;
+    prompt.disabled = false;
+    sendButton.disabled = false;
+  }
+
+  function renderMessages() {
+    messagesElement.querySelectorAll(".message").forEach((message) => message.remove());
+    welcome.hidden = conversation.length > 0;
+    conversation.forEach((message) => {
+      const article = document.createElement("article");
+      article.className = `message ${message.role === "assistant" ? "assistant" : "user"}`;
+      const role = document.createElement("div");
+      role.className = "message-role";
+      role.textContent = message.role === "assistant" ? selectedExpert.name : (language === "es" ? "Tú" : "You");
+      const text = document.createElement("p");
+      text.className = "message-text";
+      text.textContent = message.content.map((part) => part.text ?? "").join("");
+      article.append(role, text);
+      messagesElement.append(article);
+    });
+    clearButton.disabled = conversation.length === 0;
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+  }
+
+  async function loadExperts() {
+    try {
+      const response = await fetch(`${apiBase}/api/experts`);
+      if (!response.ok) throw new Error(t("disconnected"));
+      const data = await response.json();
+      experts = data.experts;
+      if (!Array.isArray(experts) || experts.length === 0) throw new Error(t("disconnected"));
+      expertSelect.replaceChildren();
+      experts.forEach((expert) => {
+        const option = document.createElement("option");
+        option.value = expert.id;
+        option.textContent = expert.name;
+        expertSelect.append(option);
+      });
+      expertSelect.disabled = false;
+      selectedExpert = experts[0];
+      renderExpert();
+      setConnection(true);
+      renderMessages();
+    } catch (error) {
+      setConnection(false);
+      setError(error instanceof Error ? error.message : t("disconnected"));
+    }
+  }
+
+  expertSelect.addEventListener("change", () => {
+    selectedExpert = experts.find((expert) => expert.id === expertSelect.value);
+    conversation = [];
+    setError("");
+    renderExpert();
+    renderMessages();
+  });
+
+  languageSelect.addEventListener("change", () => {
+    language = languageSelect.value;
+    applyLanguage();
+    if (selectedExpert) renderExpert();
+    renderMessages();
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      prompt.value = button.dataset.prompt;
+      prompt.focus();
+    });
+  });
+
+  prompt.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      composer.requestSubmit();
+    }
+  });
+
+  clearButton.addEventListener("click", () => {
+    conversation = [];
+    setError("");
+    renderMessages();
+    prompt.focus();
+  });
+
+  composer.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = prompt.value.trim();
+    if (!text || !selectedExpert || sending) return;
+    const previousConversation = conversation;
+    conversation = [...conversation, { role: "user", content: [{ type: "text", text }] }];
+    sending = true;
+    prompt.disabled = true;
+    sendButton.disabled = true;
+    setError("");
+    renderMessages();
+
+    const pending = document.createElement("div");
+    pending.className = "pending-message";
+    pending.textContent = t("thinking");
+    messagesElement.append(pending);
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+
+    try {
+      const response = await fetch(`${apiBase}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expert_id: selectedExpert.id, messages: conversation }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t("unknownError"));
+      const answer = data.message?.content?.map((part) => part.text ?? "").join("") ?? "";
+      if (!answer) throw new Error(t("emptyResponse"));
+      conversation = [...conversation, { role: "assistant", content: [{ type: "text", text: answer }] }];
+      prompt.value = "";
+    } catch (error) {
+      conversation = previousConversation;
+      setError(error instanceof Error ? error.message : t("unknownError"));
+    } finally {
+      pending.remove();
+      sending = false;
+      setConnection(true);
+      renderMessages();
+      prompt.focus();
+    }
+  });
+
+  applyLanguage();
+  loadExperts();
+</script>
+
+<style>
+  :root {
+    color-scheme: dark;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #e8ebf3;
+    background: #101522;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    --muted: #9299ac;
+    --line: #272d3d;
+    --panel: #151b2a;
+    --accent: #9c87ff;
+    --accent-strong: #8468fa;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 320px; min-height: 100vh; }
+  button, select, textarea { font: inherit; }
+  button:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  #app { min-height: 100vh; }
+  .topbar {
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 34px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(16, 21, 34, .94);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; color: #f5f4fb; text-decoration: none; font-weight: 700; letter-spacing: -.03em; }
+  .brand-mark {
+    display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+    color: #fff; font-size: 19px; font-weight: 800; background: linear-gradient(145deg, #ae9aff, #7054e8);
+    box-shadow: 0 5px 18px #765be34a;
+  }
+  .topbar-actions { display: flex; align-items: center; gap: 18px; }
+  .local-badge { display: flex; align-items: center; gap: 7px; color: #a7e4c4; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+  .local-badge > span:first-child, .connection-dot, .provider-dot { width: 7px; height: 7px; border-radius: 50%; background: #65cf98; box-shadow: 0 0 10px #65cf9866; }
+  .language-select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; color: #d7d9e3; background: #171d2b; }
+  .workspace { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 68px); max-width: 1500px; margin: 0 auto; }
+  .experts-panel { padding: 37px 24px 24px; border-right: 1px solid var(--line); background: #131927; }
+  .eyebrow { color: #8d95aa; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+  h1 { margin: 10px 0 8px; font-size: 25px; letter-spacing: -.04em; }
+  .panel-intro { margin: 0 0 29px; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .field-label { display: block; margin-bottom: 8px; color: #b7bdcd; font-size: 12px; font-weight: 650; }
+  .expert-select { width: 100%; padding: 11px 12px; border: 1px solid #343b4f; border-radius: 9px; color: #f0eff7; background: #1a2030; }
+  .expert-card { margin-top: 16px; padding: 17px; border: 1px solid #34314f; border-radius: 12px; background: linear-gradient(145deg, #211d37, #191d2d 70%); }
+  .expert-icon { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid #625399; border-radius: 10px; color: #c4b5ff; background: #45387166; font-size: 18px; }
+  .expert-card h2 { margin: 14px 0 7px; font-size: 15px; }
+  .expert-card p { margin: 0; min-height: 42px; color: #a7adc0; font-size: 12px; line-height: 1.6; }
+  .capabilities { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 15px; }
+  .capability { padding: 5px 7px; border: 1px solid #38314f; border-radius: 99px; color: #c0b3f5; background: #2a2440; font-size: 10px; }
+  .provider-line { display: flex; align-items: center; gap: 7px; margin-top: 17px; padding-top: 13px; border-top: 1px solid #343047; color: #9fa5b7; font-size: 11px; }
+  .provider-dot { width: 6px; height: 6px; background: #aa96ff; box-shadow: none; }
+  .sidebar-note { display: flex; gap: 10px; margin-top: 22px; padding: 13px; border: 1px solid #273c3b; border-radius: 10px; background: #142422; }
+  .note-icon { color: #80d5b0; font-size: 17px; }
+  .sidebar-note p { margin: 0; color: #a9c5bb; font-size: 11px; line-height: 1.6; }
+  .chat-panel { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh - 68px); padding: 35px clamp(22px, 5vw, 72px) 15px; }
+  .chat-heading { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+  .chat-heading h2 { margin: 7px 0 0; font-size: 18px; letter-spacing: -.02em; }
+  .clear-button { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; color: #aeb4c3; background: transparent; font-size: 12px; cursor: pointer; }
+  .clear-button:disabled { opacity: .4; cursor: default; }
+  .connection-banner { display: flex; align-items: center; gap: 9px; width: fit-content; margin: 17px 0 4px; padding: 7px 10px; border: 1px solid #283c37; border-radius: 99px; color: #99cdb2; background: #16231f; font-size: 11px; }
+  .connection-banner.is-disconnected { border-color: #54363d; color: #f2a1a1; background: #2a1c24; }
+  .connection-banner.is-disconnected .connection-dot { background: #e17883; box-shadow: 0 0 8px #e1788366; }
+  .messages { display: flex; flex: 1; flex-direction: column; gap: 17px; min-height: 240px; overflow-y: auto; padding: 26px 0; }
+  .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 30px 12px; text-align: center; }
+  .welcome[hidden] { display: none; }
+  .welcome-mark { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 18px; border: 1px solid #534584; border-radius: 17px; color: #c7b9ff; background: #2b2544; box-shadow: 0 0 40px #8068ed1c; font-size: 26px; }
+  .welcome h3 { margin: 0; font-size: clamp(20px, 2.8vw, 27px); letter-spacing: -.04em; }
+  .welcome > p { max-width: 470px; margin: 11px 0 24px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+  .suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .suggestions button { display: flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid #30364a; border-radius: 9px; color: #c0c5d3; background: #191f2e; font-size: 11px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .suggestions button:hover { border-color: #66569e; background: #211e33; }
+  .suggestions button span:first-child { color: #b7a4ff; }
+  .message { width: min(85%, 680px); padding: 14px 16px; border: 1px solid #2d3447; border-radius: 12px; background: #181e2d; }
+  .message.user { align-self: flex-end; border-color: #51447b; background: #26213a; }
+  .message-role { margin-bottom: 7px; color: #b8a8fa; font-size: 11px; font-weight: 750; }
+  .message.user .message-role { color: #c6b8ff; }
+  .message-text { margin: 0; color: #e4e6ee; font-size: 13px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pending-message { align-self: flex-start; color: #aaa1cc; font-size: 12px; animation: pulse 1.2s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity: .45; } }
+  .composer { margin-top: auto; padding: 13px 15px 11px; border: 1px solid #383d52; border-radius: 13px; background: #181e2d; box-shadow: 0 10px 30px #080b1266; }
+  .composer textarea { display: block; width: 100%; min-height: 43px; max-height: 190px; resize: vertical; border: 0; outline: 0; color: #edf0f7; background: transparent; font-size: 13px; line-height: 1.6; }
+  .composer textarea::placeholder { color: #777f94; }
+  .composer textarea:disabled { cursor: not-allowed; }
+  .composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .composer-hint { color: #777f92; font-size: 10px; }
+  .send-button { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 0; border-radius: 8px; color: #fff; background: var(--accent-strong); font-size: 11px; font-weight: 700; cursor: pointer; }
+  .send-button:hover:not(:disabled) { background: #967eff; }
+  .send-button:disabled { opacity: .42; cursor: not-allowed; }
+  .error-message { margin: 9px 2px 0; color: #ff9a9e; font-size: 12px; }
+  .footer-note { padding-top: 13px; color: #737b8f; text-align: center; font-size: 10px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+  @media (max-width: 760px) {
+    .topbar { height: 60px; padding: 0 17px; }
+    .workspace { grid-template-columns: 1fr; min-height: calc(100vh - 60px); }
+    .experts-panel { padding: 22px 18px 17px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .panel-intro { margin-bottom: 18px; }
+    .expert-card { margin-top: 11px; padding: 13px; }
+    .expert-card h2 { margin-top: 10px; }
+    .expert-card p { min-height: 0; }
+    .sidebar-note { margin-top: 12px; }
+    .chat-panel { min-height: 70vh; padding: 22px 17px 13px; }
+    .messages { min-height: 200px; }
+    .message { width: 94%; }
+    .suggestions { gap: 7px; }
+    .composer-hint { max-width: 210px; line-height: 1.4; }
+  }
+</style>

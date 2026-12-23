@@ -4,10 +4,11 @@
 
 # go-control — experimental Go + Python harness
 
-A small Go host that runs plugins as independent processes. Its versioned JSON contract supports text and multimodal messages, so providers can be added without coupling them to the host.
+An expert harness in Go that selects a specialist profile and runs its configured model through an independent provider plugin. Profiles define responsibilities and system instructions; the versioned JSON contract validates text and multimodal requests without coupling experts to providers.
 
 ## Advantages
 
+- Stable expert profiles identify specialists by responsibility; providers are interchangeable inference backends.
 - Provider implementations stay isolated from the Go host and can be replaced without changing the core protocol.
 - Strict JSON validation, environment allowlists, bounded output, and timeout handling reduce integration failures and secret leakage.
 - The mock plugin provides a key-free smoke test for local development and GitHub Actions.
@@ -32,11 +33,40 @@ The manual workflow offers a **mock** provider that makes no LLM calls, requires
 
 The workflow is in `.github/workflows/go-control.yml`, where GitHub Actions detects it.
 
+## Expert profiles
+
+Profiles in `experts/` define a specialist's stable ID, role, capabilities, provider, model, and system prompt. The harness injects the profile prompt as a system message and runs the selected provider plugin through the same validated protocol.
+
+```sh
+go run ./cmd/harness --list-experts
+go run ./cmd/harness --expert mock-demo --text "Check expert selection"
+```
+
+`mock-demo` verifies profile selection without calling a model. Model-backed profiles such as `code-reviewer`, `research-analyst`, and `technical-writer` use OpenRouter by default; set `OPENROUTER_API_KEY` before running them. Override the profile directory with `--experts-dir`. Expert profiles do not yet coordinate multiple experts; they are the first executable layer for specialist identity and routing.
+
+## Astro chat frontend
+
+The bilingual Astro app offers a local chat UI for the expert profiles. Start the Go API from this directory:
+
+```sh
+go run ./cmd/harness --serve
+```
+
+In another terminal:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:4321`. The Go API listens on `127.0.0.1:8080`, applies a local-origin allowlist, and keeps provider keys in the Go process. After building with `npm run build`, `go run ./cmd/harness --serve` serves the UI and API together from loopback.
+
 ## Continuous integration and releases
 
 CI runs on every pull request and branch push. It tests Go packages with `go test` and `go vet`, checks Python plugin syntax, and runs the harness with the mock plugin.
 
-To publish a version, create and push a tag using the `vX.Y.Z` format (for example, `v0.1.0`). GitHub Actions reruns the checks and publishes a GitHub Release with `.tar.gz` archives for Linux `amd64` and `arm64`, along with SHA-256 checksums. Each archive contains the binary, plugins, and this README. Python 3 is required to run the plugins.
+To publish a version, create and push a tag using the `vX.Y.Z` format (for example, `v0.1.0`). GitHub Actions reruns the checks and publishes a GitHub Release with `.tar.gz` archives for Linux `amd64` and `arm64`, along with SHA-256 checksums. Each archive contains the binary, expert profiles, plugins, built Astro UI, and this README. Python 3 is required to run the plugins.
 
 Los tags con un sufijo de prerelease, como `v0.0.0-test.1`, se publican como prereleases y no reemplazan la versión marcada como **Latest**.
 

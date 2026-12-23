@@ -14,32 +14,50 @@
 
 ## Request flow
 
-1. Validate the incoming request and identify the required capabilities.
-2. Select one or more experts with explicit budgets and constraints.
-3. Run experts as isolated processes or bounded jobs.
-4. Collect typed results, citations, and audit metadata.
-5. Validate and reconcile the results.
-6. Return the final response or escalate to another expert.
+1. Validate the incoming request.
+2. Select an expert profile with `--expert <id>`.
+3. Add its system prompt to the request and invoke its configured provider plugin.
+4. Validate the plugin response and return it through the existing protocol.
+
+The current vertical slice supports one selected expert per invocation. Multi-expert delegation, orchestration, shared memory, and result aggregation are planned layers, not implemented behavior.
+
+## Local web interface
+
+The Astro app in `go-control/web/` provides a bilingual chat UI. The Go process exposes `GET /api/experts` and `POST /api/chat`; it binds to loopback only, bounds concurrent work and request sizes, and does not return system prompts in the profile listing. Provider credentials remain in the Go process and are never sent to the browser. The packaged Go server serves the built static UI from `web/dist`.
+
+For development, run the Go API and Astro dev server in separate terminals:
+
+```sh
+cd go-control
+go run ./cmd/harness --serve
+```
+
+```sh
+cd go-control/web
+npm ci
+npm run dev
+```
+
+The Go API allows the Astro dev origin on loopback. A production package serves both the static UI and API on the same loopback origin.
 
 ## Contracts
 
-Every expert should declare:
+Each version-1 JSON profile in `go-control/experts/` declares:
 
-- Stable expert ID and version.
-- Supported inputs and outputs.
-- Required tools and provider capabilities.
-- Context and memory scope.
-- Time, cost, and token budgets.
-- Failure behavior and escalation rules.
+- Stable expert ID and profile version.
+- Display name and description.
+- Provider ID and model.
+- Capability tags for future discovery and routing.
+- A system prompt defining the specialist's responsibility.
 
-Every expert result should include:
+Inspect the configured profiles with `go run ./cmd/harness --list-experts`. Run the key-free mock profile with:
 
-- Expert ID and version.
-- Request ID.
-- Structured result or typed error.
-- Confidence or uncertainty, when available.
-- Evidence, citations, or tool records.
-- Audit metadata and duration.
+```sh
+cd go-control
+go run ./cmd/harness --expert mock-demo --text "Check expert selection"
+```
+
+Provider-backed profiles use the existing plugin environment allowlists. The profile's model value takes precedence over the inherited provider model variable.
 
 ## Isolation and security
 
@@ -52,4 +70,4 @@ Every expert result should include:
 
 ## Repository structure
 
-Executable expert implementations belong under `go-control/plugins/`. Shared protocol types belong under `go-control/internal/protocol/`. Repository-level architecture and operating decisions belong under `docs/en/` and `docs/es/`.
+Expert profiles belong under `go-control/experts/`; provider adapters remain under `go-control/plugins/`. Shared protocol types belong under `go-control/internal/protocol/`. Repository-level architecture and operating decisions belong under `docs/en/` and `docs/es/`.

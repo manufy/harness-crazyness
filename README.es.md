@@ -6,11 +6,11 @@
 
 # harness-crazyness
 
-Experimentos prácticos con IA agéntica. El proyecto destacado es **go-control**, un harness en Go que conecta modelos de IA mediante plugins independientes en Python.
+Experimentos prácticos con IA agéntica. El proyecto destacado es **go-control**, un harness en Go para seleccionar expertos especializados y ejecutarlos mediante plugins independientes de proveedores.
 
 ## go-control
 
-Envía una petición JSON versionada a un plugin, valida su respuesta y mantiene los proveedores desacoplados del host.
+Elige un experto por su responsabilidad y capacidades; el perfil aporta sus instrucciones especializadas y un plugin de proveedor aporta la inferencia del modelo. El contrato JSON versionado valida la petición y la respuesta.
 
 - Plugins para **OpenRouter**, **APIs compatibles con OpenAI**, **Ollama** y un proveedor **mock** sin claves.
 - Validación estricta del protocolo de texto e imágenes, con límites de tamaño.
@@ -19,6 +19,7 @@ Envía una petición JSON versionada a un plugin, valida su respuesta y mantiene
 
 ## Ventajas
 
+- **Diseño centrado en especialistas:** selecciona un perfil de experto por ID y responsabilidad, en vez de tratar la selección del proveedor como el producto.
 - **Flexibilidad de proveedores:** cambia entre OpenRouter, APIs compatibles con OpenAI, Ollama o el proveedor mock sin modificar el host.
 - **Integraciones más seguras:** el JSON versionado, la validación estricta de respuestas, el aislamiento por proceso, las variables de entorno permitidas y los límites de salida detectan plugins malformados y reducen la exposición de secretos.
 - **Paridad entre local y CI:** el mismo harness y plugin mock se pueden ejecutar localmente o en GitHub Actions sin una API key.
@@ -44,6 +45,19 @@ export OPENROUTER_API_KEY="tu-clave"
 export OPENROUTER_MODEL="openrouter/free"
 go run ./cmd/harness --text "Hola" -- python3 plugins/openrouter/main.py
 ```
+
+## Elegir un especialista
+
+Los perfiles de experto combinan una instrucción especializada con un proveedor y un modelo. Lista los perfiles disponibles y ejecuta uno sin API key mediante el proveedor mock:
+
+```sh
+go run ./cmd/harness --list-experts
+go run ./cmd/harness --expert mock-demo --text "Comprueba el perfil experto"
+```
+
+Para expertos conectados a un modelo, como `code-reviewer`, configura antes `OPENROUTER_API_KEY`. Consulta [`go-control/README.es.md`](go-control/README.es.md) y la [arquitectura del harness de expertos](docs/es/expert-harness.md).
+
+Para usar el chat local en Astro, ejecuta `go run ./cmd/harness --serve` desde `go-control/` y luego `npm ci && npm run dev` desde `go-control/web/`. La interfaz mantiene las claves de proveedores dentro del proceso Go.
 
 Consulta [`go-control/README.es.md`](go-control/README.es.md) para configurar proveedores, entender el protocolo multimodal, CI y releases. También está disponible la [guía en inglés](go-control/README.md).
 
