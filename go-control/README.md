@@ -30,6 +30,12 @@ CI runs on every pull request and branch push. It tests Go packages with `go tes
 
 To publish a version, create and push a tag using the `vX.Y.Z` format (for example, `v0.1.0`). GitHub Actions reruns the checks and publishes a GitHub Release with `.tar.gz` archives for Linux `amd64` and `arm64`, along with SHA-256 checksums. Each archive contains the binary, plugins, and this README. Python 3 is required to run the plugins.
 
+Los tags con un sufijo de prerelease, como `v0.0.0-test.1`, se publican como prereleases y no reemplazan la versión marcada como **Latest**.
+
+Si falla una ejecución después de subir el tag, puedes reintentarlo desde **Actions → go-control release → Run workflow**, indicando el tag existente.
+
+Después de descargar `checksums.txt` y los paquetes en el mismo directorio, verifica los archivos con `sha256sum -c checksums.txt`.
+
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz
 cd go-control-linux-amd64

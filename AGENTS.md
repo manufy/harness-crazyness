@@ -11,7 +11,7 @@
 - For requested code changes, work on a feature branch, run the relevant checks, and open a pull request. Use `dev` as the default PR base unless the user specifies another branch.
 - Do not push directly to `dev` or `main`.
 - Do not merge a PR, promote `dev` to `main`, create a tag, or publish a release unless the user explicitly asks for that action.
-- Wait for required CI checks. If GitHub requires workflow approval, provide the direct run link and continue with other explicitly authorized work where possible; do not treat sharing the link as task completion. After the user approves, resume monitoring until the checks finish. Never bypass the approval gate.
+- Wait for required CI checks. If GitHub requires workflow approval, share the direct run link once, then keep monitoring the run while the user approves it. When it leaves `action_required`, continue waiting for completion and resume the already-authorized task without asking the user to report back. Never attempt to approve a run or bypass GitHub's approval gate.
 - Complete and verify all explicitly requested, authorized work before handing off; report the resulting PR, CI status, merge status, and release status accurately.
 
 ## Validation
