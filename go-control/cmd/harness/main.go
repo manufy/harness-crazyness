@@ -60,14 +60,7 @@ func main() {
 	logRun(fmt.Sprintf("Ejecutando plugin: %s", safeLog(filepath.Base(command))))
 	pluginStarted := time.Now()
 
-	cmd := exec.CommandContext(ctx, command, args...)
-	cmd.Stdin = bytes.NewReader(payload)
-	cmd.Stderr = io.Discard
-	cmd.Env = pluginEnvironment(args)
-	var output limitedBuffer
-	output.limit = protocol.MaxResponseBytes
-	cmd.Stdout = &output
-	err = cmd.Run()
+	output, err := runPlugin(ctx, command, args, payload)
 	pluginElapsed := time.Since(pluginStarted).Round(time.Millisecond)
 	if err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
@@ -119,6 +112,17 @@ func main() {
 		}
 	}
 	logSuccess(fmt.Sprintf("Ejecución finalizada correctamente — duración total=%s", time.Since(startedAt).Round(time.Millisecond)))
+}
+
+func runPlugin(ctx context.Context, command string, args []string, payload []byte) (limitedBuffer, error) {
+	cmd := exec.CommandContext(ctx, command, args...)
+	cmd.Stdin = bytes.NewReader(payload)
+	cmd.Stderr = io.Discard
+	cmd.Env = pluginEnvironment(args)
+	output := limitedBuffer{limit: protocol.MaxResponseBytes}
+	cmd.Stdout = &output
+	err := cmd.Run()
+	return output, err
 }
 
 func countParts(request protocol.Request) int {
