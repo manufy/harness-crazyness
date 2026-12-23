@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 
 VERSION = "1"
+MAX_PROVIDER_RESPONSE_BYTES = 1 << 20
 
 
 def fail(request_id, message):
@@ -56,12 +57,16 @@ def main():
     req = urllib.request.Request(base_url + "/chat/completions", data=body, method="POST", headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=110) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            response_data = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(response_data) > MAX_PROVIDER_RESPONSE_BYTES:
+                fail(request_id, "la respuesta del proveedor supera el límite permitido")
+            result = json.loads(response_data.decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        fail(request_id, f"proveedor respondió HTTP {exc.code}: {detail[:500]}")
-    except urllib.error.URLError as exc:
-        fail(request_id, f"no se pudo conectar con el proveedor: {exc}")
+        status = exc.code
+        exc.close()
+        fail(request_id, f"proveedor respondió HTTP {status}")
+    except (urllib.error.URLError, TimeoutError):
+        fail(request_id, "no se pudo conectar con el proveedor")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         fail(request_id, f"respuesta inválida del proveedor: {exc}")
 

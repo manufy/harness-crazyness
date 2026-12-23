@@ -1,0 +1,59 @@
+name: go-control release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go-control/go.mod
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify source
+        working-directory: go-control
+        run: |
+          go test ./...
+          go vet ./...
+          python -m compileall -q plugins
+          go run ./cmd/harness --text "Release smoke test" -- python3 plugins/mock/main.py
+
+      - name: Build Linux archives
+        working-directory: go-control
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            package_dir="dist/go-control-linux-${arch}"
+            mkdir -p "$package_dir"
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" \
+              go build -trimpath -ldflags="-s -w" -o "$package_dir/go-control" ./cmd/harness
+            cp -R plugins "$package_dir/"
+            cp README.md ../LICENSE "$package_dir/"
+            tar -C dist -czf "go-control_${RELEASE_TAG}_linux_${arch}.tar.gz" "go-control-linux-${arch}"
+          done
+          sha256sum dist/*.tar.gz > dist/checksums.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" go-control/dist/*.tar.gz go-control/dist/checksums.txt --generate-notes

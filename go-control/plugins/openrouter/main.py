@@ -6,6 +6,7 @@ import urllib.error
 import urllib.request
 
 PROTOCOL_VERSION = "1"
+MAX_PROVIDER_RESPONSE_BYTES = 1 << 20
 
 
 def emit_error(request_id, message):
@@ -70,12 +71,16 @@ def main():
 
     try:
         with urllib.request.urlopen(req, timeout=110) as response:
-            result = json.loads(response.read().decode("utf-8"))
+            response_data = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(response_data) > MAX_PROVIDER_RESPONSE_BYTES:
+                emit_error(request_id, "la respuesta de OpenRouter supera el límite permitido")
+            result = json.loads(response_data.decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")
-        emit_error(request_id, f"OpenRouter respondió HTTP {exc.code}: {detail[:500]}")
-    except urllib.error.URLError as exc:
-        emit_error(request_id, f"no se pudo conectar con OpenRouter: {exc}")
+        status = exc.code
+        exc.close()
+        emit_error(request_id, f"OpenRouter respondió HTTP {status}")
+    except (urllib.error.URLError, TimeoutError):
+        emit_error(request_id, "no se pudo conectar con OpenRouter")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         emit_error(request_id, f"respuesta inválida de OpenRouter: {exc}")
 

@@ -1,0 +1,44 @@
+name: go-control CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go-control/go.mod
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test Go packages
+        working-directory: go-control
+        run: go test ./...
+
+      - name: Vet Go packages
+        working-directory: go-control
+        run: go vet ./...
+
+      - name: Check Python syntax
+        working-directory: go-control
+        run: python -m compileall -q plugins
+
+      - name: Smoke test mock plugin
+        working-directory: go-control
+        run: go run ./cmd/harness --text "CI smoke test" -- python3 plugins/mock/main.py
