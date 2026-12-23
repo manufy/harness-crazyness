@@ -219,5 +219,8 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
+# Repository instructions and documentation are versioned.
+# Do not add AGENTS.md or docs/ to ignore patterns./
+
 # Streamlit
 .streamlit/secrets.toml
