@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag existente que se publicará"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -15,6 +21,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -28,7 +36,13 @@ jobs:
 
       - name: Verify source
         working-directory: go-control
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::El tag debe seguir el formato vX.Y.Z o vX.Y.Z-sufijo"
+            exit 1
+          fi
           go test ./...
           go vet ./...
           python -m compileall -q plugins
@@ -48,17 +62,17 @@ jobs:
               go build -trimpath -ldflags="-s -w" -o "$package_dir/go-control" ./cmd/harness
             cp -R plugins "$package_dir/"
             cp README.md ../LICENSE "$package_dir/"
-            tar -C dist -czf "go-control_${RELEASE_TAG}_linux_${arch}.tar.gz" "go-control-linux-${arch}"
+            tar -czf "dist/go-control_${RELEASE_TAG}_linux_${arch}.tar.gz" -C dist "go-control-linux-${arch}"
           done
           sha256sum dist/*.tar.gz > dist/checksums.txt
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
         run: |
           release_flags=()
           if [[ "$RELEASE_TAG" == *-* ]]; then
             release_flags+=(--prerelease --latest=false)
           fi
-          gh release create "$RELEASE_TAG" go-control/dist/*.tar.gz go-control/dist/checksums.txt --generate-notes "${release_flags[@]}"
+          gh release create "$RELEASE_TAG" go-control/dist/*.tar.gz go-control/dist/checksums.txt --verify-tag --generate-notes "${release_flags[@]}"
