@@ -36,13 +36,19 @@ func TestEscapeWorkflowCommand(t *testing.T) {
 func TestPluginEnvironmentAllowlist(t *testing.T) {
 	t.Setenv("PATH", "/usr/bin")
 	t.Setenv("OPENROUTER_API_KEY", "provider-key")
+	t.Setenv("LLM_API_KEY", "other-provider-key")
 	t.Setenv("GITHUB_TOKEN", "unrelated-secret")
 
-	got := strings.Join(pluginEnvironment(), "\n")
+	got := strings.Join(pluginEnvironment([]string{"plugins/openrouter/main.py"}), "\n")
 	if !strings.Contains(got, "OPENROUTER_API_KEY=provider-key") {
 		t.Fatal("provider key was not passed to plugin")
 	}
-	if strings.Contains(got, "GITHUB_TOKEN") {
-		t.Fatal("unrelated secret was passed to plugin")
+	if strings.Contains(got, "LLM_API_KEY") || strings.Contains(got, "GITHUB_TOKEN") {
+		t.Fatal("secrets for unrelated providers were passed to plugin")
+	}
+
+	got = strings.Join(pluginEnvironment([]string{"plugins/mock/main.py"}), "\n")
+	if strings.Contains(got, "API_KEY") {
+		t.Fatal("provider secrets were passed to the mock plugin")
 	}
 }

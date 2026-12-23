@@ -63,7 +63,7 @@ func main() {
 	cmd := exec.CommandContext(ctx, command, args...)
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.Stderr = io.Discard
-	cmd.Env = pluginEnvironment()
+	cmd.Env = pluginEnvironment(args)
 	var output limitedBuffer
 	output.limit = protocol.MaxResponseBytes
 	cmd.Stdout = &output
@@ -108,7 +108,7 @@ func main() {
 			textParts++
 		}
 	}
-	logSuccess(fmt.Sprintf("Respuesta válida: %d parte(s) de texto — plugin=%s duración=%s", textParts, command, pluginElapsed))
+	logSuccess(fmt.Sprintf("Respuesta válida: %d parte(s) de texto — plugin=%s duración=%s", textParts, safeLog(filepath.Base(command)), pluginElapsed))
 	if os.Getenv("GITHUB_ACTIONS") != "" {
 		fmt.Fprintln(os.Stderr, "::endgroup::")
 	}
@@ -199,19 +199,18 @@ func escapeWorkflowCommand(message string) string {
 	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A").Replace(message)
 }
 
-func pluginEnvironment() []string {
-	allowed := []string{
-		"PATH",
-		"OPENROUTER_API_KEY",
-		"OPENROUTER_MODEL",
-		"OPENROUTER_URL",
-		"OPENROUTER_SITE_URL",
-		"OPENROUTER_APP_NAME",
-		"LLM_API_KEY",
-		"LLM_BASE_URL",
-		"LLM_MODEL",
-		"OLLAMA_MODEL",
-		"OLLAMA_URL",
+func pluginEnvironment(args []string) []string {
+	allowed := []string{"PATH"}
+	if len(args) > 0 {
+		script := filepath.ToSlash(filepath.Clean(args[0]))
+		switch {
+		case script == "plugins/openrouter/main.py" || strings.HasSuffix(script, "/plugins/openrouter/main.py"):
+			allowed = append(allowed, "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "OPENROUTER_URL", "OPENROUTER_SITE_URL", "OPENROUTER_APP_NAME")
+		case script == "plugins/openai-compatible/main.py" || strings.HasSuffix(script, "/plugins/openai-compatible/main.py"):
+			allowed = append(allowed, "LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL")
+		case script == "plugins/ollama/main.py" || strings.HasSuffix(script, "/plugins/ollama/main.py"):
+			allowed = append(allowed, "OLLAMA_MODEL", "OLLAMA_URL")
+		}
 	}
 	environment := make([]string, 0, len(allowed))
 	for _, name := range allowed {
