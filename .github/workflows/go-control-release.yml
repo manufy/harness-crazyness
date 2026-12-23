@@ -95,15 +95,11 @@ jobs:
             python3 verify-amd64/go-control-linux-amd64/plugins/mock/main.py
           (
             cd verify-amd64/go-control-linux-amd64
-            cleanup_server() {
-              kill "$server_pid" 2>/dev/null || true
-            }
             ./go-control --list-experts
             ./go-control --expert mock-demo --text "Packaged expert profile smoke test"
             ./go-control --serve --listen 127.0.0.1:18080 >/tmp/go-control-api.log 2>&1 &
-            server_pid=$!
-            trap cleanup_server EXIT
-            for attempt in {1..20}; do
+            trap 'kill "$!" 2>/dev/null || true' EXIT
+            for _ in {1..20}; do
               if curl --fail --silent http://127.0.0.1:18080/api/experts >/dev/null; then
                 break
               fi
