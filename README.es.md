@@ -17,6 +17,15 @@ Envía una petición JSON versionada a un plugin, valida su respuesta y mantiene
 - Procesos de plugin independientes y logs de ciclo de vida.
 - CI en pull requests y pushes; releases para Linux `amd64` y `arm64`.
 
+## Ventajas
+
+- **Flexibilidad de proveedores:** cambia entre OpenRouter, APIs compatibles con OpenAI, Ollama o el proveedor mock sin modificar el host.
+- **Integraciones más seguras:** el JSON versionado, la validación estricta de respuestas, el aislamiento por proceso, las variables de entorno permitidas y los límites de salida detectan plugins malformados y reducen la exposición de secretos.
+- **Paridad entre local y CI:** el mismo harness y plugin mock se pueden ejecutar localmente o en GitHub Actions sin una API key.
+- **Operabilidad:** los logs de ciclo de vida con marcas de tiempo facilitan diagnosticar el inicio, la carga, la ejecución, el éxito y los errores.
+- **Distribución portable:** los archivos Linux `amd64` y `arm64` validados incluyen el binario, los plugins, la documentación y checksums SHA-256.
+- **Superficie de extensión pequeña:** añade un proveedor como plugin de Python mientras el protocolo y el comportamiento del host siguen centralizados.
+
 ## Inicio rápido
 
 Requisitos: Go 1.22 o posterior y Python 3.
