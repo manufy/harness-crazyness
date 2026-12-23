@@ -14,32 +14,50 @@
 
 ## Flujo de petición
 
-1. Validar la petición entrante e identificar las capacidades necesarias.
-2. Seleccionar uno o varios expertos con presupuestos y restricciones explícitos.
-3. Ejecutar expertos como procesos aislados o trabajos acotados.
-4. Recoger resultados tipados, citas y metadatos de auditoría.
-5. Validar y reconciliar los resultados.
-6. Devolver la respuesta final o escalar a otro experto.
+1. Validar la petición entrante.
+2. Seleccionar un perfil de experto con `--expert <id>`.
+3. Añadir su prompt de sistema a la petición y ejecutar el plugin del proveedor configurado.
+4. Validar la respuesta del plugin y devolverla mediante el protocolo existente.
+
+La primera implementación admite un experto seleccionado por ejecución. La delegación entre expertos, la orquestación, la memoria compartida y la agregación de resultados son capas futuras, no funcionalidades implementadas.
+
+## Interfaz web local
+
+La app Astro en `go-control/web/` ofrece un chat bilingüe. El proceso Go expone `GET /api/experts` y `POST /api/chat`; solo escucha en loopback, limita el trabajo concurrente y el tamaño de las peticiones, y no devuelve los prompts de sistema al listar perfiles. Las credenciales de proveedores permanecen en el proceso Go y nunca se envían al navegador. El servidor empaquetado sirve la interfaz estática desde `web/dist`.
+
+Para desarrollo, ejecuta la API Go y el servidor Astro en terminales separadas:
+
+```sh
+cd go-control
+go run ./cmd/harness --serve
+```
+
+```sh
+cd go-control/web
+npm ci
+npm run dev
+```
+
+La API Go permite el origen local del servidor Astro. El paquete de producción sirve la interfaz y la API desde el mismo origen loopback.
 
 ## Contratos
 
-Cada experto debe declarar:
+Cada perfil JSON de versión 1 en `go-control/experts/` declara:
 
-- ID estable y versión.
-- Entradas y salidas admitidas.
-- Herramientas y capacidades de proveedor necesarias.
-- Alcance de contexto y memoria.
-- Presupuestos de tiempo, coste y tokens.
-- Comportamiento ante errores y reglas de escalado.
+- ID estable del experto y versión del perfil.
+- Nombre visible y descripción.
+- ID del proveedor y modelo.
+- Etiquetas de capacidades para futuras funciones de descubrimiento y enrutamiento.
+- Un prompt de sistema que define la responsabilidad del especialista.
 
-Cada resultado de experto debe incluir:
+Inspecciona los perfiles configurados con `go run ./cmd/harness --list-experts`. Ejecuta el perfil mock, que no requiere claves:
 
-- ID y versión del experto.
-- ID de la petición.
-- Resultado estructurado o error tipado.
-- Confianza o incertidumbre, si está disponible.
-- Evidencias, citas o registros de herramientas.
-- Metadatos de auditoría y duración.
+```sh
+cd go-control
+go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
+```
+
+Los perfiles conectados a proveedores usan las listas de variables permitidas de los plugins existentes. El modelo del perfil prevalece sobre la variable de modelo heredada del proveedor.
 
 ## Aislamiento y seguridad
 
@@ -52,4 +70,4 @@ Cada resultado de experto debe incluir:
 
 ## Estructura del repositorio
 
-Las implementaciones ejecutables de expertos pertenecen a `go-control/plugins/`. Los tipos compartidos del protocolo pertenecen a `go-control/internal/protocol/`. Las decisiones de arquitectura y operación del repositorio pertenecen a `docs/en/` y `docs/es/`.
+Los perfiles de expertos pertenecen a `go-control/experts/`; los adaptadores de proveedores siguen en `go-control/plugins/`. Los tipos compartidos del protocolo pertenecen a `go-control/internal/protocol/`. Las decisiones de arquitectura y operación del repositorio pertenecen a `docs/en/` y `docs/es/`.

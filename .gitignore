@@ -222,5 +222,10 @@ __marimo__/
 # Repository instructions and documentation are versioned.
 # Do not add AGENTS.md or docs/ to ignore patterns./
 
+# Astro development and generated frontend output
+node_modules/
+go-control/web/.astro/
+go-control/web/dist//
+
 # Streamlit
 .streamlit/secrets.toml
