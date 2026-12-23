@@ -83,6 +83,34 @@ const apiBase =
             <span id="connection-text" data-i18n="connecting">Conectando con el servicio local…</span>
           </div>
 
+          <section class="demo-panel" aria-label="Quick demos">
+            <div class="demo-heading">
+              <h3 data-i18n="demoTitle">Prueba un demo</h3>
+              <p data-i18n="demoIntro">Mismo caso, distintas especialidades. Elige un experto y envía el prompt.</p>
+            </div>
+            <div class="suggestions">
+              <button type="button" data-demo="same-case" data-expert="code-reviewer">
+                <span aria-hidden="true">⌘</span>
+                <span data-i18n="demoReviewer">Revisar el caso</span>
+              </button>
+              <button type="button" data-demo="same-case" data-expert="research-analyst">
+                <span aria-hidden="true">◇</span>
+                <span data-i18n="demoAnalyst">Analizar riesgos</span>
+              </button>
+              <button type="button" data-demo="same-case" data-expert="technical-writer">
+                <span aria-hidden="true">≋</span>
+                <span data-i18n="demoWriter">Explicarlo claramente</span>
+              </button>
+              <button type="button" data-demo="offline" data-expert="mock-demo">
+                <span aria-hidden="true">○</span>
+                <span data-i18n="demoOffline">Probar sin API key</span>
+              </button>
+            </div>
+            <p class="demo-note" data-i18n="demoNote">
+              El demo mock solo confirma el recorrido; los expertos reales necesitan credenciales de proveedor.
+            </p>
+          </section>
+
           <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions">
             <div id="welcome" class="welcome">
               <div class="welcome-mark" aria-hidden="true">✳</div>
@@ -90,20 +118,6 @@ const apiBase =
               <p data-i18n="welcomeBody">
                 Selecciona un perfil y empieza una conversación. El experto aplica su especialidad a cada respuesta.
               </p>
-              <div class="suggestions">
-                <button type="button" data-prompt="Review this Go function for correctness and edge cases.">
-                  <span aria-hidden="true">⌘</span>
-                  <span data-i18n="suggestionReview">Revisar código</span>
-                </button>
-                <button type="button" data-prompt="Explain the trade-offs in this technical design.">
-                  <span aria-hidden="true">◇</span>
-                  <span data-i18n="suggestionExplain">Explicar una decisión técnica</span>
-                </button>
-                <button type="button" data-prompt="Help me write clear documentation for this feature.">
-                  <span aria-hidden="true">≋</span>
-                  <span data-i18n="suggestionDocs">Redactar documentación</span>
-                </button>
-              </div>
             </div>
           </div>
 
@@ -157,9 +171,14 @@ const apiBase =
       disconnected: "No se pudo conectar con el servicio local",
       welcomeTitle: "Una pregunta. El experto adecuado.",
       welcomeBody: "Selecciona un perfil y empieza una conversación. El experto aplica su especialidad a cada respuesta.",
-      suggestionReview: "Revisar código",
-      suggestionExplain: "Explicar una decisión técnica",
-      suggestionDocs: "Redactar documentación",
+      demoTitle: "Prueba un demo",
+      demoIntro: "Mismo caso, distintas especialidades. Elige un experto y envía el prompt.",
+      demoReviewer: "Revisar el caso",
+      demoAnalyst: "Analizar riesgos",
+      demoWriter: "Explicarlo claramente",
+      demoOffline: "Probar sin API key",
+      demoNote: "El demo mock solo confirma el recorrido; los expertos reales necesitan credenciales de proveedor.",
+      demoUnavailable: "El perfil de este demo no está disponible.",
       promptLabel: "Tu mensaje",
       promptPlaceholder: "Escribe tu mensaje…",
       enterHint: "Intro para enviar · Mayús+Intro para nueva línea",
@@ -189,9 +208,14 @@ const apiBase =
       disconnected: "Could not connect to the local service",
       welcomeTitle: "One question. The right expert.",
       welcomeBody: "Choose a profile and start a conversation. The expert applies its specialty to every response.",
-      suggestionReview: "Review code",
-      suggestionExplain: "Explain a technical decision",
-      suggestionDocs: "Write documentation",
+      demoTitle: "Try a demo",
+      demoIntro: "Same case, different specialties. Choose an expert and send the prompt.",
+      demoReviewer: "Review the case",
+      demoAnalyst: "Analyze the risks",
+      demoWriter: "Explain it clearly",
+      demoOffline: "Try without an API key",
+      demoNote: "The mock demo only verifies the request flow; real experts need provider credentials.",
+      demoUnavailable: "This demo profile is not available.",
       promptLabel: "Your message",
       promptPlaceholder: "Write your message…",
       enterHint: "Enter to send · Shift+Enter for a new line",
@@ -203,6 +227,15 @@ const apiBase =
       provider: "Provider",
       profileCount: (count) => `${count} profiles available`,
     },
+  };
+
+  const demoPrompts = {
+    "same-case": `Analyze this Go money-transfer function. Explain what it does, identify possible correctness risks, and describe how to communicate its behavior:
+
+func transfer(balance, amount int) int {
+  return balance - amount
+}`,
+    offline: "Confirm that this request reached the mock provider. Explain that this is a simulated response and does not call an AI model.",
   };
 
   const app = document.querySelector("#app");
@@ -336,9 +369,23 @@ const apiBase =
     renderMessages();
   });
 
-  document.querySelectorAll("[data-prompt]").forEach((button) => {
+  document.querySelectorAll("[data-demo]").forEach((button) => {
     button.addEventListener("click", () => {
-      prompt.value = button.dataset.prompt;
+      if (sending) return;
+      const expert = experts.find((candidate) => candidate.id === button.dataset.expert);
+      if (!expert) {
+        setError(t("demoUnavailable"));
+        return;
+      }
+      if (selectedExpert?.id !== expert.id) {
+        expertSelect.value = expert.id;
+        expertSelect.dispatchEvent(new Event("change"));
+      } else {
+        conversation = [];
+        renderMessages();
+      }
+      prompt.value = demoPrompts[button.dataset.demo];
+      setError("");
       prompt.focus();
     });
   });
@@ -364,6 +411,8 @@ const apiBase =
     const previousConversation = conversation;
     conversation = [...conversation, { role: "user", content: [{ type: "text", text }] }];
     sending = true;
+    expertSelect.disabled = true;
+    document.querySelectorAll("[data-demo]").forEach((button) => { button.disabled = true; });
     prompt.disabled = true;
     sendButton.disabled = true;
     setError("");
@@ -393,6 +442,8 @@ const apiBase =
     } finally {
       pending.remove();
       sending = false;
+      expertSelect.disabled = false;
+      document.querySelectorAll("[data-demo]").forEach((button) => { button.disabled = false; });
       setConnection(true);
       renderMessages();
       prompt.focus();
@@ -471,6 +522,14 @@ const apiBase =
   .connection-banner { display: flex; align-items: center; gap: 9px; width: fit-content; margin: 17px 0 4px; padding: 7px 10px; border: 1px solid #283c37; border-radius: 99px; color: #99cdb2; background: #16231f; font-size: 11px; }
   .connection-banner.is-disconnected { border-color: #54363d; color: #f2a1a1; background: #2a1c24; }
   .connection-banner.is-disconnected .connection-dot { background: #e17883; box-shadow: 0 0 8px #e1788366; }
+  .demo-panel { margin-top: 15px; padding: 14px; border: 1px solid #2d3447; border-radius: 11px; background: #151b29; }
+  .demo-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px 12px; }
+  .demo-heading h3 { margin: 0; color: #e4e6ee; font-size: 12px; }
+  .demo-heading p, .demo-note { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+  .demo-panel .suggestions { justify-content: flex-start; margin-top: 10px; }
+  .demo-panel .suggestions button { font-size: 10px; }
+  .demo-panel .suggestions button:disabled { opacity: .45; cursor: not-allowed; }
+  .demo-note { margin-top: 9px; }
   .messages { display: flex; flex: 1; flex-direction: column; gap: 17px; min-height: 240px; overflow-y: auto; padding: 26px 0; }
   .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 30px 12px; text-align: center; }
   .welcome[hidden] { display: none; }
@@ -513,7 +572,8 @@ const apiBase =
     .chat-panel { min-height: 70vh; padding: 22px 17px 13px; }
     .messages { min-height: 200px; }
     .message { width: 94%; }
-    .suggestions { gap: 7px; }
+    .demo-panel { padding: 11px; }
+    .demo-panel .suggestions { gap: 7px; }
     .composer-hint { max-width: 210px; line-height: 1.4; }
   }
 </style>

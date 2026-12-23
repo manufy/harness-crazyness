@@ -62,6 +62,10 @@ npm run dev
 
 Abre `http://127.0.0.1:4321`. La API Go escucha en `127.0.0.1:8080`, aplica una lista de orígenes locales y mantiene las claves de proveedores dentro del proceso Go. Después de compilar con `npm run build`, `go run ./cmd/harness --serve` sirve la interfaz y la API juntas desde loopback.
 
+## Demos
+
+Prueba el mismo caso con tres perfiles especialistas, pasa hallazgos de la revisión a la documentación, ejecuta el mock sin claves o cambia el proveedor de un perfil. Consulta la [guía de demos](../docs/es/demos.md); la orquestación automática de varios expertos es una capacidad futura.
+
 ## Integración continua y releases
 
 La CI se ejecuta en cada pull request y en cada push de rama. Prueba los paquetes de Go con `go test` y `go vet`, comprueba la sintaxis de los plugins Python y ejecuta el harness con el plugin mock.

@@ -1,0 +1,72 @@
+# Demos de go-control
+
+Estos demos usan los perfiles de expertos y el chat local de Astro que ya existen. Muestran selección de perfiles y configuración de proveedores; no implican que go-control ya coordine expertos automáticamente.
+
+## Iniciar el demo local
+
+Desde la raíz del repositorio, inicia la API Go:
+
+```sh
+cd go-control
+go run ./cmd/harness --serve
+```
+
+En otra terminal:
+
+```sh
+cd go-control/web
+npm ci
+npm run dev
+```
+
+Abre `http://127.0.0.1:4321`. La API Go sirve el catálogo de expertos en loopback. `mock-demo` no necesita una clave de proveedor; los demás perfiles incluidos usan OpenRouter por defecto y necesitan `OPENROUTER_API_KEY` en el entorno del proceso Go.
+
+## Demo 1: el mismo caso, tres especialistas
+
+En el panel **Prueba un demo**, elige **Revisar el caso**, **Analizar riesgos** o **Explicarlo claramente**. Cada opción carga el mismo ejemplo de una función Go para transferir dinero y selecciona un experto distinto. Envía el prompt y compara cómo la especialidad del perfil moldea la respuesta.
+
+Cada experto se ejecuta en una petición independiente. Al cambiar de experto se limpia el chat; no hay debate automático, memoria compartida ni síntesis.
+
+## Demo 2: revisar y después redactar
+
+1. Elige **Revisar el caso** y envía el ejemplo al revisor de código.
+2. Copia el resultado de la revisión.
+3. Elige **Explicarlo claramente**, reemplaza el prompt precargado por una petición para convertir los hallazgos copiados en documentación para usuarios y pega la revisión.
+
+Esto demuestra un traspaso entre perfiles dirigido por una persona. La persona copia el resultado; go-control todavía no orquesta esta secuencia.
+
+## Demo 3: petición local sin claves
+
+Elige **Probar sin API key**. Selecciona `mock-demo` y carga un prompt que comprueba el recorrido de la petición. El proveedor mock solo devuelve una respuesta simulada; no razona como un LLM ni contacta servicios externos.
+
+La misma comprobación se puede hacer desde la terminal:
+
+```sh
+cd go-control
+go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
+```
+
+## Demo 4: conservar el experto y cambiar el modelo
+
+Desde el directorio `go-control`, copia `experts/code-reviewer.json` a un directorio temporal de perfiles, asigna a la copia un `id` y un nombre de archivo que coincidan, y cambia solamente `provider` y `model`. Conserva las capacidades y `system_prompt`.
+
+```sh
+mkdir -p /tmp/go-control-demo-experts
+cp experts/code-reviewer.json /tmp/go-control-demo-experts/local-reviewer.json
+```
+
+Edita el campo `id` de la copia para que sea `local-reviewer` y configura el proveedor y el modelo como se describe a continuación.
+
+Por ejemplo, configura la copia para un modelo ya instalado en Ollama: establece `provider` en `ollama` y `model` en el ID exacto del modelo local. Inicia Ollama y ejecuta:
+
+```sh
+cd go-control
+go run ./cmd/harness --experts-dir /tmp/go-control-demo-experts \
+  --expert local-reviewer --text "Revisa la misma función de transferencia"
+```
+
+Como alternativa, usa un perfil de OpenRouter y configura `OPENROUTER_API_KEY` en el entorno del proceso Go. Nunca pongas credenciales en el perfil, navegador, prompt ni salida del demo.
+
+## Demo futuro: comité de expertos
+
+Un orquestador que delegue en varios expertos, comparta evidencias y sintetice una respuesta final sería un gran demo futuro. Ese flujo aún no está implementado: hoy se selecciona un experto por ejecución.

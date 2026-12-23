@@ -62,6 +62,10 @@ npm run dev
 
 Open `http://127.0.0.1:4321`. The Go API listens on `127.0.0.1:8080`, applies a local-origin allowlist, and keeps provider keys in the Go process. After building with `npm run build`, `go run ./cmd/harness --serve` serves the UI and API together from loopback.
 
+## Demos
+
+Try the same case with three specialist profiles, hand findings from review to documentation, run the key-free mock, or swap a profile's provider. See the [demo guide](../docs/en/demos.md); automatic multi-expert orchestration is a future capability.
+
 ## Continuous integration and releases
 
 CI runs on every pull request and branch push. It tests Go packages with `go test` and `go vet`, checks Python plugin syntax, and runs the harness with the mock plugin.
