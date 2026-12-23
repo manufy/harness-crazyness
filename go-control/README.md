@@ -1,3 +1,5 @@
+![go-control logo: control flow connected to a plugin](assets/logo.svg)
+
 # go-control — harness experimental Go + Python
 
 Host Go pequeño que ejecuta plugins como procesos independientes. El contrato JSON versionado admite mensajes con partes textuales y multimodales; se pueden añadir proveedores sin acoplarlos al host.
