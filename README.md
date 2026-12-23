@@ -6,11 +6,11 @@
 
 # harness-crazyness
 
-Practical experiments with agentic AI. The featured project is **go-control**, a Go harness that connects AI models through independent Python plugins.
+Practical experiments with agentic AI. The featured project is **go-control**, a Go harness for selecting specialist experts and running them through independent provider plugins.
 
 ## go-control
 
-Send a versioned JSON request to a plugin, validate its response, and keep providers decoupled from the host.
+Choose an expert by its responsibility and capabilities; the profile supplies its specialist instructions while a provider plugin supplies model inference. The versioned JSON contract validates the request and response.
 
 - Plugins for **OpenRouter**, **OpenAI-compatible APIs**, **Ollama**, and a key-free **mock** provider.
 - Strict text and image protocol validation with size limits.
@@ -19,6 +19,7 @@ Send a versioned JSON request to a plugin, validate its response, and keep provi
 
 ## Advantages
 
+- **Specialist-first design:** select a stable expert profile by ID and responsibility instead of treating provider selection as the product.
 - **Provider flexibility:** switch between OpenRouter, OpenAI-compatible APIs, Ollama, or the mock provider without rewriting the host.
 - **Safer integrations:** versioned JSON, strict response validation, process isolation, environment allowlists, and output limits catch malformed plugins and limit secret exposure.
 - **Local and CI parity:** the same harness and mock plugin can be exercised locally or by GitHub Actions without an API key.
@@ -44,6 +45,17 @@ export OPENROUTER_API_KEY="your-api-key"
 export OPENROUTER_MODEL="openrouter/free"
 go run ./cmd/harness --text "Hello" -- python3 plugins/openrouter/main.py
 ```
+
+## Choose a specialist
+
+Expert profiles combine a role-specific system prompt with a provider and model. List the available profiles, then run one without an API key using the mock provider:
+
+```sh
+go run ./cmd/harness --list-experts
+go run ./cmd/harness --expert mock-demo --text "Check the expert profile"
+```
+
+For model-backed experts such as `code-reviewer`, set `OPENROUTER_API_KEY` first. See [`go-control/README.md`](go-control/README.md) and the [expert harness architecture](docs/en/expert-harness.md).
 
 See [`go-control/README.md`](go-control/README.md) for provider setup, the multimodal protocol, CI, and release instructions. The [Spanish go-control guide](go-control/README.es.md) is also available.
 

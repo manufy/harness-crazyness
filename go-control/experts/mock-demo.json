@@ -1,0 +1,9 @@
+{
+  "id": "mock-demo",
+  "version": "1",
+  "name": "Mock Expert Demo",
+  "description": "Checks expert selection and prompt injection without calling a model.",
+  "provider": "mock",
+  "capabilities": ["smoke-test"],
+  "system_prompt": "You are the mock demonstration expert. This profile verifies that the harness selected an expert and added its system instructions. The mock provider does not perform real reasoning."
+}

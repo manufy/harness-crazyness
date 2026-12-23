@@ -35,7 +35,25 @@ func main() {
 	logInfo("Inicio del harness")
 	text := flag.String("text", "Hola", "texto que se enviará al modelo")
 	requestFile := flag.String("request", "", "archivo JSON con una petición multimodal")
+	expertID := flag.String("expert", "", "ID del experto configurado en el directorio de perfiles")
+	expertsDir := flag.String("experts-dir", "experts", "directorio de perfiles de expertos")
+	listExperts := flag.Bool("list-experts", false, "mostrar los perfiles de expertos disponibles")
 	flag.Parse()
+
+	if *listExperts {
+		profiles, err := listExpertProfiles(*expertsDir)
+		if err != nil {
+			fatal(err)
+		}
+		for _, profile := range profiles {
+			provider := profile.Provider
+			if profile.Model != "" {
+				provider += " (" + profile.Model + ")"
+			}
+			fmt.Printf("%s\t%s\t%s\n", profile.ID, profile.Name, provider)
+		}
+		return
+	}
 
 	logLoad("Cargando petición")
 	request, err := loadRequest(*requestFile, *text)
@@ -44,7 +62,34 @@ func main() {
 	}
 	logLoad(fmt.Sprintf("Petición cargada: protocolo=%s partes=%d", request.ProtocolVersion, countParts(request)))
 
-	command, args := pluginCommand(os.Args[1:])
+	var command string
+	var args []string
+	var pluginEnv []string
+	if *expertID != "" {
+		if hasPluginCommand(os.Args[1:]) {
+			fatal(errors.New("--expert no se puede combinar con un comando de plugin después de --"))
+		}
+		profile, err := loadExpertProfile(*expertsDir, *expertID)
+		if err != nil {
+			fatal(err)
+		}
+		request, err = applyExpertProfile(request, profile)
+		if err != nil {
+			fatal(err)
+		}
+		command, args, err = expertPlugin(profile)
+		if err != nil {
+			fatal(err)
+		}
+		pluginEnv, err = expertPluginEnvironment(profile)
+		if err != nil {
+			fatal(err)
+		}
+		logLoad(fmt.Sprintf("Experto seleccionado: %s (%s)", profile.ID, profile.Name))
+	} else {
+		command, args = pluginCommand(os.Args[1:])
+		pluginEnv = pluginEnvironment(args)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
@@ -60,7 +105,7 @@ func main() {
 	logRun(fmt.Sprintf("Ejecutando plugin: %s", safeLog(filepath.Base(command))))
 	pluginStarted := time.Now()
 
-	output, err := runPlugin(ctx, command, args, payload)
+	output, err := runPluginWithEnvironment(ctx, command, args, payload, pluginEnv)
 	pluginElapsed := time.Since(pluginStarted).Round(time.Millisecond)
 	if err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
@@ -115,14 +160,27 @@ func main() {
 }
 
 func runPlugin(ctx context.Context, command string, args []string, payload []byte) (limitedBuffer, error) {
+	return runPluginWithEnvironment(ctx, command, args, payload, pluginEnvironment(args))
+}
+
+func runPluginWithEnvironment(ctx context.Context, command string, args []string, payload []byte, environment []string) (limitedBuffer, error) {
 	cmd := exec.CommandContext(ctx, command, args...)
 	cmd.Stdin = bytes.NewReader(payload)
 	cmd.Stderr = io.Discard
-	cmd.Env = pluginEnvironment(args)
+	cmd.Env = environment
 	output := limitedBuffer{limit: protocol.MaxResponseBytes}
 	cmd.Stdout = &output
 	err := cmd.Run()
 	return output, err
+}
+
+func hasPluginCommand(arguments []string) bool {
+	for _, argument := range arguments {
+		if argument == "--" {
+			return true
+		}
+	}
+	return false
 }
 
 func countParts(request protocol.Request) int {

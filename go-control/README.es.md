@@ -4,10 +4,11 @@
 
 # go-control — harness experimental de Go + Python
 
-Un host pequeño en Go que ejecuta plugins como procesos independientes. Su contrato JSON versionado admite mensajes de texto y multimodales, por lo que se pueden añadir proveedores sin acoplarlos al host.
+Un harness de expertos en Go que selecciona un perfil especialista y ejecuta su modelo mediante un plugin de proveedor independiente. Los perfiles definen responsabilidades e instrucciones de sistema; el contrato JSON versionado valida peticiones de texto y multimodales sin acoplar expertos y proveedores.
 
 ## Ventajas
 
+- Los perfiles estables identifican especialistas por responsabilidad; los proveedores son motores de inferencia intercambiables.
 - Las implementaciones de proveedores permanecen aisladas del host en Go y se pueden sustituir sin cambiar el protocolo principal.
 - La validación JSON estricta, las variables de entorno permitidas, la salida limitada y los timeouts reducen fallos de integración y fugas de secretos.
 - El plugin mock permite pruebas sin clave, tanto en desarrollo local como en GitHub Actions.
@@ -32,11 +33,22 @@ El workflow manual ofrece un proveedor **mock** que no llama a ningún LLM, no n
 
 El workflow está en `.github/workflows/go-control.yml`, donde GitHub Actions lo detecta.
 
+## Perfiles de expertos
+
+Los perfiles de `experts/` definen el ID estable, el rol, las capacidades, el proveedor, el modelo y el prompt de sistema de cada especialista. El harness añade ese prompt como mensaje de sistema y ejecuta el plugin del proveedor seleccionado mediante el mismo protocolo validado.
+
+```sh
+go run ./cmd/harness --list-experts
+go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
+```
+
+`mock-demo` comprueba la selección del perfil sin llamar a un modelo. Los perfiles conectados a modelos, como `code-reviewer`, `research-analyst` y `technical-writer`, usan OpenRouter por defecto; configura `OPENROUTER_API_KEY` antes de ejecutarlos. Puedes cambiar el directorio con `--experts-dir`. Los perfiles todavía no coordinan varios expertos: son la primera capa ejecutable para definir especialistas y enrutarlos.
+
 ## Integración continua y releases
 
 La CI se ejecuta en cada pull request y en cada push de rama. Prueba los paquetes de Go con `go test` y `go vet`, comprueba la sintaxis de los plugins Python y ejecuta el harness con el plugin mock.
 
-Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions repite las validaciones y publica una GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de checksums SHA-256. Cada archivo incluye el binario, los plugins y este README. Se requiere Python 3 para ejecutar los plugins.
+Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions repite las validaciones y publica una GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de checksums SHA-256. Cada archivo incluye el binario, los perfiles de expertos, los plugins y este README. Se requiere Python 3 para ejecutar los plugins.
 
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz

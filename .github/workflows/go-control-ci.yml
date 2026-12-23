@@ -60,3 +60,7 @@ jobs:
       - name: Smoke test mock plugin
         working-directory: go-control
         run: go run ./cmd/harness --text "CI smoke test" -- python3 plugins/mock/main.py
+
+      - name: Smoke test expert profile
+        working-directory: go-control
+        run: go run ./cmd/harness --expert mock-demo --text "Expert profile CI smoke test"
