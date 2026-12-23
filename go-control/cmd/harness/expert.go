@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -160,9 +161,26 @@ func applyExpertProfile(request protocol.Request, profile ExpertProfile) (protoc
 		return protocol.Request{}, fmt.Errorf("encode expert request: %w", err)
 	}
 	if len(encoded) > protocol.MaxRequestBytes {
-		return protocol.Request{}, fmt.Errorf("expert %q makes the request exceed %d bytes", profile.ID, protocol.MaxRequestBytes)
+		return protocol.Request{}, fmt.Errorf("%w after applying expert %q: %d bytes", errRequestTooLarge, profile.ID, len(encoded))
 	}
 	return request, nil
+}
+
+func executeExpert(ctx context.Context, profile ExpertProfile, request protocol.Request) (protocol.Response, error) {
+	request, err := applyExpertProfile(request, profile)
+	if err != nil {
+		return protocol.Response{}, err
+	}
+	command, args, err := expertPlugin(profile)
+	if err != nil {
+		return protocol.Response{}, err
+	}
+	environment, err := expertPluginEnvironment(profile)
+	if err != nil {
+		return protocol.Response{}, err
+	}
+	response, _, err := executePluginRequest(ctx, command, args, environment, request)
+	return response, err
 }
 
 func expertPlugin(profile ExpertProfile) (string, []string, error) {

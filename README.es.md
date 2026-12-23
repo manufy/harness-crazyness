@@ -57,6 +57,8 @@ go run ./cmd/harness --expert mock-demo --text "Comprueba el perfil experto"
 
 Para expertos conectados a un modelo, como `code-reviewer`, configura antes `OPENROUTER_API_KEY`. Consulta [`go-control/README.es.md`](go-control/README.es.md) y la [arquitectura del harness de expertos](docs/es/expert-harness.md).
 
+Para usar el chat local en Astro, ejecuta `go run ./cmd/harness --serve` desde `go-control/` y luego `npm ci && npm run dev` desde `go-control/web/`. La interfaz mantiene las claves de proveedores dentro del proceso Go.
+
 Consulta [`go-control/README.es.md`](go-control/README.es.md) para configurar proveedores, entender el protocolo multimodal, CI y releases. También está disponible la [guía en inglés](go-control/README.md).
 
 ## Desarrollo

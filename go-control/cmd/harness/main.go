@@ -18,6 +18,7 @@ import (
 )
 
 var startedAt = time.Now()
+var errRequestTooLarge = errors.New("request exceeds configured limit")
 
 func logLine(level, color, message string) {
 	timestamp := time.Now().UTC().Format(time.RFC3339Nano)
@@ -38,7 +39,16 @@ func main() {
 	expertID := flag.String("expert", "", "ID del experto configurado en el directorio de perfiles")
 	expertsDir := flag.String("experts-dir", "experts", "directorio de perfiles de expertos")
 	listExperts := flag.Bool("list-experts", false, "mostrar los perfiles de expertos disponibles")
+	serveAPI := flag.Bool("serve", false, "iniciar la API HTTP local para el frontend")
+	listenAddress := flag.String("listen", "127.0.0.1:8080", "dirección loopback de la API local")
 	flag.Parse()
+
+	if *serveAPI {
+		if err := serveExpertAPI(*listenAddress, *expertsDir); err != nil {
+			fatal(err)
+		}
+		return
+	}
 
 	if *listExperts {
 		profiles, err := listExpertProfiles(*expertsDir)
@@ -93,51 +103,16 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 
-	payload, err := json.Marshal(request)
-	if err != nil {
-		fatal(fmt.Errorf("codificar petición: %w", err))
-	}
-	payload = append(payload, '\n')
-
 	if os.Getenv("GITHUB_ACTIONS") != "" {
 		fmt.Fprintln(os.Stderr, "::group::Resultado del plugin")
 	}
 	logRun(fmt.Sprintf("Ejecutando plugin: %s", safeLog(filepath.Base(command))))
-	pluginStarted := time.Now()
-
-	output, err := runPluginWithEnvironment(ctx, command, args, payload, pluginEnv)
-	pluginElapsed := time.Since(pluginStarted).Round(time.Millisecond)
+	response, pluginElapsed, err := executePluginRequest(ctx, command, args, pluginEnv, request)
 	if err != nil {
-		if os.Getenv("GITHUB_ACTIONS") != "" {
-			fmt.Fprintln(os.Stderr, "::endgroup::")
-		}
-		fatal(fmt.Errorf("ejecutar plugin %q tras %s: %w", command, pluginElapsed, err))
-	}
-	if output.overflow {
-		if os.Getenv("GITHUB_ACTIONS") != "" {
-			fmt.Fprintln(os.Stderr, "::endgroup::")
-		}
-		fatal(fmt.Errorf("la salida del plugin supera el límite de %d bytes", protocol.MaxResponseBytes))
-	}
-
-	response, err := protocol.DecodeResponse(bytes.TrimSpace(output.data.Bytes()))
-	if err != nil {
-		if os.Getenv("GITHUB_ACTIONS") != "" {
-			fmt.Fprintln(os.Stderr, "::endgroup::")
-		}
-		fatal(fmt.Errorf("respuesta JSON inválida del plugin tras %s: %w", pluginElapsed, err))
-	}
-	if err := protocol.ValidateResponse(response, request.ID); err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
 			fmt.Fprintln(os.Stderr, "::endgroup::")
 		}
 		fatal(err)
-	}
-	if response.Error != "" {
-		if os.Getenv("GITHUB_ACTIONS") != "" {
-			fmt.Fprintln(os.Stderr, "::endgroup::")
-		}
-		fatal(errors.New(response.Error))
 	}
 
 	textParts := 0
@@ -172,6 +147,39 @@ func runPluginWithEnvironment(ctx context.Context, command string, args []string
 	cmd.Stdout = &output
 	err := cmd.Run()
 	return output, err
+}
+
+func executePluginRequest(ctx context.Context, command string, args, environment []string, request protocol.Request) (protocol.Response, time.Duration, error) {
+	payload, err := json.Marshal(request)
+	if err != nil {
+		return protocol.Response{}, 0, fmt.Errorf("codificar petición: %w", err)
+	}
+	if len(payload) > protocol.MaxRequestBytes {
+		return protocol.Response{}, 0, fmt.Errorf("%w: %d bytes", errRequestTooLarge, len(payload))
+	}
+	payload = append(payload, '\n')
+
+	started := time.Now()
+	output, err := runPluginWithEnvironment(ctx, command, args, payload, environment)
+	elapsed := time.Since(started).Round(time.Millisecond)
+	if err != nil {
+		return protocol.Response{}, elapsed, fmt.Errorf("ejecutar plugin %q tras %s: %w", command, elapsed, err)
+	}
+	if output.overflow {
+		return protocol.Response{}, elapsed, fmt.Errorf("la salida del plugin supera el límite de %d bytes", protocol.MaxResponseBytes)
+	}
+
+	response, err := protocol.DecodeResponse(bytes.TrimSpace(output.data.Bytes()))
+	if err != nil {
+		return protocol.Response{}, elapsed, fmt.Errorf("respuesta JSON inválida del plugin tras %s: %w", elapsed, err)
+	}
+	if err := protocol.ValidateResponse(response, request.ID); err != nil {
+		return protocol.Response{}, elapsed, err
+	}
+	if response.Error != "" {
+		return protocol.Response{}, elapsed, errors.New(response.Error)
+	}
+	return response, elapsed, nil
 }
 
 func hasPluginCommand(arguments []string) bool {

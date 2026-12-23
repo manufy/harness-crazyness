@@ -21,6 +21,25 @@
 
 The current vertical slice supports one selected expert per invocation. Multi-expert delegation, orchestration, shared memory, and result aggregation are planned layers, not implemented behavior.
 
+## Local web interface
+
+The Astro app in `go-control/web/` provides a bilingual chat UI. The Go process exposes `GET /api/experts` and `POST /api/chat`; it binds to loopback only, bounds concurrent work and request sizes, and does not return system prompts in the profile listing. Provider credentials remain in the Go process and are never sent to the browser. The packaged Go server serves the built static UI from `web/dist`.
+
+For development, run the Go API and Astro dev server in separate terminals:
+
+```sh
+cd go-control
+go run ./cmd/harness --serve
+```
+
+```sh
+cd go-control/web
+npm ci
+npm run dev
+```
+
+The Go API allows the Astro dev origin on loopback. A production package serves both the static UI and API on the same loopback origin.
+
 ## Contracts
 
 Each version-1 JSON profile in `go-control/experts/` declares:

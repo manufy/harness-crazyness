@@ -44,11 +44,29 @@ go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del expe
 
 `mock-demo` comprueba la selección del perfil sin llamar a un modelo. Los perfiles conectados a modelos, como `code-reviewer`, `research-analyst` y `technical-writer`, usan OpenRouter por defecto; configura `OPENROUTER_API_KEY` antes de ejecutarlos. Puedes cambiar el directorio con `--experts-dir`. Los perfiles todavía no coordinan varios expertos: son la primera capa ejecutable para definir especialistas y enrutarlos.
 
+## Interfaz de chat en Astro
+
+La app Astro bilingüe ofrece una interfaz de chat local para los perfiles de expertos. Inicia la API Go desde este directorio:
+
+```sh
+go run ./cmd/harness --serve
+```
+
+En otra terminal:
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Abre `http://127.0.0.1:4321`. La API Go escucha en `127.0.0.1:8080`, aplica una lista de orígenes locales y mantiene las claves de proveedores dentro del proceso Go. Después de compilar con `npm run build`, `go run ./cmd/harness --serve` sirve la interfaz y la API juntas desde loopback.
+
 ## Integración continua y releases
 
 La CI se ejecuta en cada pull request y en cada push de rama. Prueba los paquetes de Go con `go test` y `go vet`, comprueba la sintaxis de los plugins Python y ejecuta el harness con el plugin mock.
 
-Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions repite las validaciones y publica una GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de checksums SHA-256. Cada archivo incluye el binario, los perfiles de expertos, los plugins y este README. Se requiere Python 3 para ejecutar los plugins.
+Para publicar una versión, crea y sube un tag con formato `vX.Y.Z` (por ejemplo, `v0.1.0`). GitHub Actions repite las validaciones y publica una GitHub Release con archivos `.tar.gz` para Linux `amd64` y `arm64`, además de checksums SHA-256. Cada archivo incluye el binario, los perfiles de expertos, los plugins, la interfaz Astro compilada y este README. Se requiere Python 3 para ejecutar los plugins.
 
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz

@@ -21,6 +21,25 @@
 
 La primera implementación admite un experto seleccionado por ejecución. La delegación entre expertos, la orquestación, la memoria compartida y la agregación de resultados son capas futuras, no funcionalidades implementadas.
 
+## Interfaz web local
+
+La app Astro en `go-control/web/` ofrece un chat bilingüe. El proceso Go expone `GET /api/experts` y `POST /api/chat`; solo escucha en loopback, limita el trabajo concurrente y el tamaño de las peticiones, y no devuelve los prompts de sistema al listar perfiles. Las credenciales de proveedores permanecen en el proceso Go y nunca se envían al navegador. El servidor empaquetado sirve la interfaz estática desde `web/dist`.
+
+Para desarrollo, ejecuta la API Go y el servidor Astro en terminales separadas:
+
+```sh
+cd go-control
+go run ./cmd/harness --serve
+```
+
+```sh
+cd go-control/web
+npm ci
+npm run dev
+```
+
+La API Go permite el origen local del servidor Astro. El paquete de producción sirve la interfaz y la API desde el mismo origen loopback.
+
 ## Contratos
 
 Cada perfil JSON de versión 1 en `go-control/experts/` declara:
