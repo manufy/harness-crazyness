@@ -7,8 +7,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -40,7 +42,7 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
-	logLoad(fmt.Sprintf("Petición cargada: protocolo=%s id=%s partes=%d", request.ProtocolVersion, request.ID, countParts(request)))
+	logLoad(fmt.Sprintf("Petición cargada: protocolo=%s partes=%d", request.ProtocolVersion, countParts(request)))
 
 	command, args := pluginCommand(os.Args[1:])
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -53,15 +55,19 @@ func main() {
 	payload = append(payload, '\n')
 
 	if os.Getenv("GITHUB_ACTIONS") != "" {
-		fmt.Fprintf(os.Stderr, "::group::Resultado del plugin %s\n", strings.Join(append([]string{command}, args...), " "))
+		fmt.Fprintln(os.Stderr, "::group::Resultado del plugin")
 	}
-	logRun(fmt.Sprintf("Ejecutando plugin: %s", strings.Join(append([]string{command}, args...), " ")))
+	logRun(fmt.Sprintf("Ejecutando plugin: %s", safeLog(filepath.Base(command))))
 	pluginStarted := time.Now()
 
 	cmd := exec.CommandContext(ctx, command, args...)
 	cmd.Stdin = bytes.NewReader(payload)
-	cmd.Stderr = os.Stderr
-	output, err := cmd.Output()
+	cmd.Stderr = io.Discard
+	cmd.Env = pluginEnvironment()
+	var output limitedBuffer
+	output.limit = protocol.MaxResponseBytes
+	cmd.Stdout = &output
+	err = cmd.Run()
 	pluginElapsed := time.Since(pluginStarted).Round(time.Millisecond)
 	if err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
@@ -69,19 +75,25 @@ func main() {
 		}
 		fatal(fmt.Errorf("ejecutar plugin %q tras %s: %w", command, pluginElapsed, err))
 	}
+	if output.overflow {
+		if os.Getenv("GITHUB_ACTIONS") != "" {
+			fmt.Fprintln(os.Stderr, "::endgroup::")
+		}
+		fatal(fmt.Errorf("la salida del plugin supera el límite de %d bytes", protocol.MaxResponseBytes))
+	}
 
-	var response protocol.Response
-	if err := json.Unmarshal(bytes.TrimSpace(output), &response); err != nil {
+	response, err := protocol.DecodeResponse(bytes.TrimSpace(output.data.Bytes()))
+	if err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
 			fmt.Fprintln(os.Stderr, "::endgroup::")
 		}
 		fatal(fmt.Errorf("respuesta JSON inválida del plugin tras %s: %w", pluginElapsed, err))
 	}
-	if response.ProtocolVersion != request.ProtocolVersion || response.ID != request.ID {
+	if err := protocol.ValidateResponse(response, request.ID); err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
 			fmt.Fprintln(os.Stderr, "::endgroup::")
 		}
-		fatal(errors.New("la versión de protocolo o el id de respuesta no coincide con la petición"))
+		fatal(err)
 	}
 	if response.Error != "" {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
@@ -119,30 +131,36 @@ func countParts(request protocol.Request) int {
 
 func loadRequest(path, text string) (protocol.Request, error) {
 	if path != "" {
-		data, err := os.ReadFile(path)
+		file, err := os.Open(path)
 		if err != nil {
 			return protocol.Request{}, fmt.Errorf("leer petición: %w", err)
 		}
-		var request protocol.Request
-		if err := json.Unmarshal(data, &request); err != nil {
-			return protocol.Request{}, fmt.Errorf("decodificar petición: %w", err)
+		defer file.Close()
+		data, err := io.ReadAll(io.LimitReader(file, protocol.MaxRequestBytes+1))
+		if err != nil {
+			return protocol.Request{}, fmt.Errorf("leer petición: %w", err)
 		}
-		if request.ProtocolVersion == "" {
-			request.ProtocolVersion = "1"
+		if len(data) > protocol.MaxRequestBytes {
+			return protocol.Request{}, fmt.Errorf("la petición supera el límite de %d bytes", protocol.MaxRequestBytes)
 		}
-		if request.ID == "" {
-			request.ID = "request-1"
+		request, err := protocol.DecodeRequest(data)
+		if err != nil {
+			return protocol.Request{}, fmt.Errorf("validar petición: %w", err)
 		}
 		return request, nil
 	}
-	return protocol.Request{
-		ProtocolVersion: "1",
-		ID:             "hello-1",
+	request := protocol.Request{
+		ProtocolVersion: protocol.Version,
+		ID:              "hello-1",
 		Messages: []protocol.Message{{
 			Role:    "user",
 			Content: []protocol.ContentPart{{Type: "text", Text: text}},
 		}},
-	}, nil
+	}
+	if err := protocol.ValidateRequest(request); err != nil {
+		return protocol.Request{}, err
+	}
+	return request, nil
 }
 
 func pluginCommand(arguments []string) (string, []string) {
@@ -159,10 +177,65 @@ func pluginCommand(arguments []string) (string, []string) {
 }
 
 func fatal(err error) {
-	logError(strings.TrimSpace(err.Error()))
+	message := safeLog(strings.TrimSpace(err.Error()))
+	logError(message)
 	if os.Getenv("GITHUB_ACTIONS") != "" {
-		_, _ = fmt.Fprintf(os.Stderr, "::error::harness: %s\n", strings.TrimSpace(err.Error()))
+		_, _ = fmt.Fprintf(os.Stderr, "::error::harness: %s\n", escapeWorkflowCommand(message))
 	}
 	logError(fmt.Sprintf("Ejecución fallida — duración total=%s", time.Since(startedAt).Round(time.Millisecond)))
 	os.Exit(1)
+}
+
+func safeLog(message string) string {
+	return strings.Map(func(character rune) rune {
+		if character < ' ' || character == 0x7f {
+			return ' '
+		}
+		return character
+	}, message)
+}
+
+func escapeWorkflowCommand(message string) string {
+	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A").Replace(message)
+}
+
+func pluginEnvironment() []string {
+	allowed := []string{
+		"PATH",
+		"OPENROUTER_API_KEY",
+		"OPENROUTER_MODEL",
+		"OPENROUTER_URL",
+		"OPENROUTER_SITE_URL",
+		"OPENROUTER_APP_NAME",
+		"LLM_API_KEY",
+		"LLM_BASE_URL",
+		"LLM_MODEL",
+		"OLLAMA_MODEL",
+		"OLLAMA_URL",
+	}
+	environment := make([]string, 0, len(allowed))
+	for _, name := range allowed {
+		if value, ok := os.LookupEnv(name); ok {
+			environment = append(environment, name+"="+value)
+		}
+	}
+	return environment
+}
+
+type limitedBuffer struct {
+	data     bytes.Buffer
+	limit    int
+	overflow bool
+}
+
+func (buffer *limitedBuffer) Write(data []byte) (int, error) {
+	remaining := buffer.limit - buffer.data.Len()
+	if len(data) > remaining {
+		buffer.overflow = true
+		if remaining > 0 {
+			_, _ = buffer.data.Write(data[:remaining])
+		}
+		return len(data), nil
+	}
+	return buffer.data.Write(data)
 }

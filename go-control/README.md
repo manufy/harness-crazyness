@@ -37,4 +37,8 @@ go run ./cmd/harness --text "Hola" -- python3 plugins/mock/main.py
 
 ## Multimodalidad y extensión
 
-El protocolo transporta partes `text`, `image`, `audio` o `video`. Los plugins concretan qué modalidades acepta cada proveedor/modelo.
+El contrato de protocolo v1 acepta partes `text` e `image` (JPEG, PNG, GIF o WebP; imágenes en base64, sin URL remotas). Audio y vídeo todavía no están implementados. Los plugins pueden admitir un subconjunto de las modalidades del contrato.
+
+Las peticiones y respuestas se validan estrictamente: se rechazan campos desconocidos, versiones no admitidas, roles o modalidades inválidos y JSON adicional después del objeto. Los límites actuales son 20 MiB por petición, 64 mensajes, 128 partes, 64 KiB por texto, 8 MiB por imagen y 1 MiB por respuesta del plugin. El plugin tiene dos minutos para responder. Su `stderr` no se reenvía al log, su salida estándar debe contener únicamente la respuesta JSON del protocolo y recibe solo las variables de entorno necesarias para los proveedores integrados.
+
+Los plugins se ejecutan como procesos del usuario actual; esto no es un sandbox. Ejecuta únicamente plugins de confianza: pueden acceder a los archivos y recursos del sistema disponibles para ese usuario.

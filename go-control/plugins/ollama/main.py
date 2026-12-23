@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 
 PROTOCOL_VERSION = "1"
+MAX_PROVIDER_RESPONSE_BYTES = 1 << 20
 
 
 def fail(message):
@@ -61,9 +62,12 @@ def main():
 
     try:
         with urllib.request.urlopen(req, timeout=110) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.URLError as exc:
-        fail(f"no se pudo conectar con Ollama ({endpoint}): {exc}. ¿Está iniciado Ollama y descargado el modelo?")
+            response_data = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+            if len(response_data) > MAX_PROVIDER_RESPONSE_BYTES:
+                fail("la respuesta de Ollama supera el límite permitido")
+            result = json.loads(response_data.decode("utf-8"))
+    except (urllib.error.URLError, TimeoutError):
+        fail("no se pudo conectar con Ollama. ¿Está iniciado Ollama y descargado el modelo?")
     except (json.JSONDecodeError, UnicodeDecodeError) as exc:
         fail(f"respuesta inválida de Ollama: {exc}")
 
