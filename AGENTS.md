@@ -1,0 +1,34 @@
+# Agent instructions
+
+## Project
+
+- The Go/Python harness lives in `go-control/`.
+- Use the repository's existing patterns and update directly related documentation when behavior changes.
+- Never commit API keys, tokens, or other secrets. Do not include them in logs or release assets.
+
+## Change workflow
+
+- For requested code changes, work on a feature branch, run the relevant checks, and open a pull request. Use `dev` as the default PR base unless the user specifies another branch.
+- Do not push directly to `dev` or `main`.
+- Do not merge a PR, promote `dev` to `main`, create a tag, or publish a release unless the user explicitly asks for that action.
+- Wait for required CI checks. If GitHub requires workflow approval, provide the run link and wait for the user; never bypass the approval gate.
+- Report the resulting PR, CI status, merge status, and release status accurately.
+
+## Validation
+
+For changes under `go-control/`, run the smallest relevant checks. The project's CI currently runs:
+
+```sh
+cd go-control
+go test ./...
+go vet ./...
+python -m compileall -q plugins
+go run ./cmd/harness --text "CI smoke test" -- python3 plugins/mock/main.py
+```
+
+## Releases
+
+- Releases are created by `.github/workflows/go-control-release.yml` from tags matching `v*`.
+- Stable versions use `vX.Y.Z`. Tags with a prerelease suffix, such as `v0.0.0-test.1`, must be published as prereleases and must not replace the stable `Latest` release.
+- Build and publish Linux `amd64` and `arm64` archives with `checksums.txt`. Verify checksums and ensure archive names use the requested tag.
+- Create releases only on the user's explicit request. If a release workflow fails, inspect the failure, fix and validate the workflow, then retry the existing tag rather than silently moving it.
