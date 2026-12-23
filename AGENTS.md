@@ -5,6 +5,9 @@
 - The Go/Python harness lives in `go-control/`.
 - Use the repository's existing patterns and update directly related documentation when behavior changes.
 - Never commit API keys, tokens, or other secrets. Do not include them in logs or release assets.
+- Keep agent behavior and repository instructions in versioned source. Do not ignore `AGENTS.md`; do not add it to `.gitignore`.
+- The project's intended architecture is an expert orchestration harness, not merely a provider gateway. Treat routing, expert contracts, memory, tools, audit trails, and result validation as first-class components.
+- Document architecture decisions in `docs/en/` and `docs/es/` using matching bilingual paths and English names for executable concepts.
 
 ## Change workflow
 
@@ -12,7 +15,7 @@
 - Do not push directly to `dev` or `main`.
 - Do not merge a PR, promote `dev` to `main`, create a tag, or publish a release unless the user explicitly asks for that action.
 - Wait for required CI checks. If GitHub requires workflow approval, share the direct run link once, then keep monitoring the run while the user approves it. When it leaves `action_required`, continue waiting for completion and resume the already-authorized task without asking the user to report back. Never attempt to approve a run or bypass GitHub's approval gate.
-- Report the resulting PR, CI status, merge status, and release status accurately.
+- Complete and verify all explicitly requested, authorized work before handing off; report the resulting PR, CI status, merge status, and release status accurately.
 
 ## Validation
 

@@ -6,6 +6,14 @@
 
 Un host pequeño en Go que ejecuta plugins como procesos independientes. Su contrato JSON versionado admite mensajes de texto y multimodales, por lo que se pueden añadir proveedores sin acoplarlos al host.
 
+## Ventajas
+
+- Las implementaciones de proveedores permanecen aisladas del host en Go y se pueden sustituir sin cambiar el protocolo principal.
+- La validación JSON estricta, las variables de entorno permitidas, la salida limitada y los timeouts reducen fallos de integración y fugas de secretos.
+- El plugin mock permite pruebas sin clave, tanto en desarrollo local como en GitHub Actions.
+- Los logs de ciclo de vida, las comprobaciones de CI, los checksums SHA-256 y los archivos `amd64`/`arm64` hacen las releases reproducibles y fáciles de diagnosticar.
+- El protocolo está versionado y los procesos de plugin son independientes, lo que mantiene una superficie de extensión pequeña y controlada.
+
 ## Registro y observabilidad
 
 El host escribe logs de ciclo de vida en `stderr` en este orden: fecha UTC, tiempo transcurrido, nivel y mensaje. Los niveles usan colores compatibles con terminales y GitHub Actions:

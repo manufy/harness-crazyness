@@ -17,6 +17,15 @@ Send a versioned JSON request to a plugin, validate its response, and keep provi
 - Independent plugin processes and lifecycle logging.
 - CI on pull requests and pushes; Linux `amd64` and `arm64` releases.
 
+## Advantages
+
+- **Provider flexibility:** switch between OpenRouter, OpenAI-compatible APIs, Ollama, or the mock provider without rewriting the host.
+- **Safer integrations:** versioned JSON, strict response validation, process isolation, environment allowlists, and output limits catch malformed plugins and limit secret exposure.
+- **Local and CI parity:** the same harness and mock plugin can be exercised locally or by GitHub Actions without an API key.
+- **Operability:** timestamped lifecycle logs make startup, loading, execution, success, and failure easy to diagnose.
+- **Portable delivery:** validated Linux `amd64` and `arm64` archives include the binary, plugins, documentation, and SHA-256 checksums.
+- **Small extension surface:** add a provider as a Python plugin while keeping protocol and host behavior centralized.
+
 ## Quick start
 
 Requirements: Go 1.22 or later and Python 3.
