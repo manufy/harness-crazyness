@@ -30,6 +30,8 @@ Los tags con un sufijo de prerelease, como `v0.0.0-test.1`, se publican como pre
 
 Si falla una ejecución después de subir el tag, puedes reintentarlo desde **Actions → go-control release → Run workflow**, indicando el tag existente.
 
+Después de descargar `checksums.txt` y los paquetes en el mismo directorio, verifica los archivos con `sha256sum -c checksums.txt`.
+
 ```sh
 tar -xzf go-control_v0.1.0_linux_amd64.tar.gz
 cd go-control-linux-amd64
