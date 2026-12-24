@@ -1,0 +1,21 @@
+{
+  "version": "1",
+  "name": "mock-demo-baseline",
+  "expert_id": "mock-demo",
+  "cases": [
+    {
+      "id": "echoes-request",
+      "prompt": "The deterministic evaluation marker is request-echo-42.",
+      "contains": ["request-echo-42", "respuesta simulada"]
+    },
+    {
+      "id": "injects-expert-instructions",
+      "prompt": "Check the selected expert profile.",
+      "contains": [
+        "You are the mock demonstration expert.",
+        "Check the selected expert profile."
+      ],
+      "not_contains": ["provider key"]
+    }
+  ]
+}

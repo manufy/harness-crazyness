@@ -27,6 +27,16 @@ The host writes lifecycle logs to `stderr` in this order: UTC timestamp, elapsed
 
 In GitHub Actions, plugin output appears in a collapsible group and errors create an annotation. Logs do not expose keys, full payloads, or base64 data.
 
+For a CLI run, `--trace-file path.jsonl` appends one structured execution record. It contains timestamps, the expert/provider/model identifiers, duration, outcome, and SHA-256 hashes of the effective request and response; it does not store prompts, responses, or credentials. Keep trace files in a private location because hashes can still reveal whether a guessed input matches.
+
+Run the bundled deterministic evaluation suite without a model key:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Suites use versioned JSON with an expert ID, prompts, and explicit `contains`/`not_contains` assertions. The command prints a machine-readable summary and exits nonzero if any case fails. These are reproducible contract/smoke checks, not semantic quality scores; model-backed experts can produce variable output and incur provider costs.
+
 ## Try it for free with no API key
 
 The manual workflow offers a **mock** provider that makes no LLM calls, requires no keys, and returns a simulated response. It can verify the remote runner, Go, Python, protocol, and workflow.

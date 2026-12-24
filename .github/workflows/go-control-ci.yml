@@ -76,3 +76,7 @@ jobs:
       - name: Smoke test expert profile
         working-directory: go-control
         run: go run ./cmd/harness --expert mock-demo --text "Expert profile CI smoke test"
+
+      - name: Run deterministic expert evaluation
+        working-directory: go-control
+        run: go run ./cmd/harness --eval evals/mock-demo.json --trace-file "$RUNNER_TEMP/go-control-evaluation.jsonl"
