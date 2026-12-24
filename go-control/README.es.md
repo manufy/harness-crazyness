@@ -52,7 +52,23 @@ go run ./cmd/harness --list-experts
 go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
 ```
 
-`mock-demo` comprueba la selección del perfil sin llamar a un modelo. Los perfiles conectados a modelos, como `code-reviewer`, `research-analyst` y `technical-writer`, usan OpenRouter por defecto; configura `OPENROUTER_API_KEY` antes de ejecutarlos. Puedes cambiar el directorio con `--experts-dir`. Los perfiles todavía no coordinan varios expertos: son la primera capa ejecutable para definir especialistas y enrutarlos.
+`mock-demo` comprueba el recorrido de la petición sin llamar a un modelo y solo devuelve el último turno del usuario; no es un LLM y nunca repite instrucciones de sistema ni turnos previos. Los perfiles conectados a modelos, como `code-reviewer`, `research-analyst` y `technical-writer`, usan OpenRouter por defecto; configura `OPENROUTER_API_KEY` antes de ejecutarlos. Puedes cambiar el directorio con `--experts-dir`.
+
+Ejecuta una secuencia declarada de expertos con `--mission`. Cada etapa recibe la tarea original y las respuestas anteriores como evidencias no confiables. La secuencia es fija en un archivo JSON versionado, se limita a ocho etapas y diez minutos, y cada etapa genera una traza sin guardar el contenido de los mensajes:
+
+```sh
+go run ./cmd/harness --mission missions/incident-response.json \
+  --text "Analiza el incidente sintético de transferencias" \
+  --trace-file /tmp/go-control-mission.jsonl
+```
+
+La misión de incidente usa perfiles conectados a modelos y puede generar costes del proveedor. Prueba el traspaso secuencial sin claves con:
+
+```sh
+go run ./cmd/harness --mission missions/mock-handoff.json --text "mission-handoff-marker"
+```
+
+La selección dinámica de expertos, la delegación paralela y la ejecución de herramientas todavía no están implementadas.
 
 ## Interfaz de chat en Astro
 

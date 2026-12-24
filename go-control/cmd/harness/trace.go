@@ -26,9 +26,18 @@ type executionTrace struct {
 	Outcome        string `json:"outcome"`
 	EvalSuite      string `json:"eval_suite,omitempty"`
 	EvalCase       string `json:"eval_case,omitempty"`
+	MissionID      string `json:"mission_id,omitempty"`
+	MissionStep    string `json:"mission_step,omitempty"`
 }
 
-func appendExecutionTrace(path string, request protocol.Request, response protocol.Response, elapsed time.Duration, outcome, plugin string, profile *ExpertProfile, suite, caseID string) error {
+type traceContext struct {
+	EvalSuite   string
+	EvalCase    string
+	MissionID   string
+	MissionStep string
+}
+
+func appendExecutionTrace(path string, request protocol.Request, response protocol.Response, elapsed time.Duration, outcome, plugin string, profile *ExpertProfile, context traceContext) error {
 	requestHash, err := hashJSON(request)
 	if err != nil {
 		return fmt.Errorf("encode request trace: %w", err)
@@ -40,8 +49,10 @@ func appendExecutionTrace(path string, request protocol.Request, response protoc
 		RequestSHA256: requestHash,
 		DurationMS:    elapsed.Milliseconds(),
 		Outcome:       outcome,
-		EvalSuite:     suite,
-		EvalCase:      caseID,
+		EvalSuite:     context.EvalSuite,
+		EvalCase:      context.EvalCase,
+		MissionID:     context.MissionID,
+		MissionStep:   context.MissionStep,
 	}
 	if outcome != "error" {
 		record.ResponseSHA256, err = hashJSON(response)

@@ -1,6 +1,6 @@
 # Demos de go-control
 
-Estos demos usan los perfiles de expertos y el chat local de Astro que ya existen. Muestran selección de perfiles y configuración de proveedores; no implican que go-control ya coordine expertos automáticamente.
+Estos demos usan los perfiles de expertos y el chat local de Astro. Muestran selección de perfiles, configuración de proveedores y el ejecutor de misiones estáticas y acotadas; no implican planificación dinámica ni uso autónomo de herramientas.
 
 ## Iniciar el demo local
 
@@ -25,7 +25,7 @@ Abre `http://127.0.0.1:4321`. La API Go sirve el catálogo de expertos en loopba
 
 En el panel **Prueba un demo**, elige **Revisar el caso**, **Analizar riesgos** o **Explicarlo claramente**. Cada opción carga el mismo ejemplo de una función Go para transferir dinero y selecciona un experto distinto. Envía el prompt y compara cómo la especialidad del perfil moldea la respuesta.
 
-Cada experto se ejecuta en una petición independiente. Al cambiar de experto se limpia el chat; no hay debate automático, memoria compartida ni síntesis.
+Cada experto se ejecuta en una petición independiente. Al cambiar de experto se limpia el chat; la interfaz todavía no ofrece debate automático ni síntesis.
 
 ## Demo 2: revisar y después redactar
 
@@ -33,7 +33,7 @@ Cada experto se ejecuta en una petición independiente. Al cambiar de experto se
 2. Copia el resultado de la revisión.
 3. Elige **Explicarlo claramente**, reemplaza el prompt precargado por una petición para convertir los hallazgos copiados en documentación para usuarios y pega la revisión.
 
-Esto demuestra un traspaso entre perfiles dirigido por una persona. La persona copia el resultado; go-control todavía no orquesta esta secuencia.
+Esto demuestra un traspaso entre perfiles dirigido por una persona dentro de la interfaz.
 
 ## Demo 3: recorrido de un incidente
 
@@ -43,11 +43,11 @@ Los botones del **Incidente de transferencias** usan los mismos logs y la misma 
 2. Copia la respuesta, elige **Revisar el código** y reemplaza el prompt precargado por una petición que incluya los hallazgos del analista. Pega los hallazgos y pide riesgos y pruebas concretas.
 3. Copia ambos resultados, elige **Redactar postmortem** y pégalos en una petición para redactar un informe breve que indique lo que se desconoce.
 
-Los datos del demo son sintéticos y cada llamada al experto es independiente. La persona pasa los resultados manualmente; no se contactan sistemas de producción ni se simula una orquestación automática.
+Los datos del demo del navegador son sintéticos y sus llamadas siguen siendo independientes. La persona pasa los resultados manualmente; no se contactan sistemas de producción.
 
 ## Demo 4: petición local sin claves
 
-Elige **Probar sin API key**. Selecciona `mock-demo` y carga un prompt que comprueba el recorrido de la petición. El proveedor mock solo devuelve una respuesta simulada; no razona como un LLM ni contacta servicios externos.
+Elige **Probar sin API key**. Selecciona `mock-demo` y carga un prompt que comprueba el recorrido de la petición. El proveedor mock solo repite el último turno del usuario en una respuesta simulada; no expone instrucciones de sistema, no incluye turnos anteriores, no razona como un LLM ni contacta servicios externos.
 
 La misma comprobación se puede hacer desde la terminal:
 
@@ -64,7 +64,19 @@ go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-ev
 
 Las aserciones de evaluación comparan texto literal; no califican la semántica. Las trazas contienen hashes y metadatos de ejecución, nunca el contenido de prompts/respuestas ni credenciales.
 
-## Demo 5: conservar el experto y cambiar el modelo
+## Demo 5: misión secuencial explícita
+
+Ejecuta la misión sin claves para ver un flujo fijo de dos etapas que transfiere el resultado de la primera etapa a la siguiente:
+
+```sh
+cd go-control
+go run ./cmd/harness --mission missions/mock-handoff.json \
+  --text "mission-handoff-marker" --trace-file /tmp/go-control-mission.jsonl
+```
+
+Para el flujo de incidente conectado a modelos, usa `missions/incident-response.json` y configura `OPENROUTER_API_KEY` en el entorno del proceso Go. Ejecuta analista de investigación, revisor de código y redactor técnico en ese orden fijo. El flujo se detiene si falla una etapa; no es un planificador autónomo y las llamadas pueden generar costes del proveedor.
+
+## Demo 6: conservar el experto y cambiar el modelo
 
 Desde el directorio `go-control`, copia `experts/code-reviewer.json` a un directorio temporal de perfiles, asigna a la copia un `id` y un nombre de archivo que coincidan, y cambia solamente `provider` y `model`. Conserva las capacidades y `system_prompt`.
 
@@ -85,6 +97,6 @@ go run ./cmd/harness --experts-dir /tmp/go-control-demo-experts \
 
 Como alternativa, usa un perfil de OpenRouter y configura `OPENROUTER_API_KEY` en el entorno del proceso Go. Nunca pongas credenciales en el perfil, navegador, prompt ni salida del demo.
 
-## Demo futuro: comité de expertos
+## Demo futuro: comité de expertos con planificación dinámica
 
-Un orquestador que delegue en varios expertos, comparta evidencias y sintetice una respuesta final sería un gran demo futuro. Ese flujo aún no está implementado: hoy se selecciona un experto por ejecución.
+El ejecutor actual sigue un plan secuencial declarado. En el futuro, un planificador podría seleccionar especialistas dinámicamente, dividir el trabajo en paralelo y validar hallazgos contradictorios; esa capacidad todavía no está implementada.

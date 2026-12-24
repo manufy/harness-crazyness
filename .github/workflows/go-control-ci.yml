@@ -69,6 +69,10 @@ jobs:
         working-directory: go-control
         run: python -m compileall -q plugins
 
+      - name: Test mock plugin behavior
+        working-directory: go-control
+        run: python -m unittest plugins.mock.test_main
+
       - name: Smoke test mock plugin
         working-directory: go-control
         run: go run ./cmd/harness --text "CI smoke test" -- python3 plugins/mock/main.py
@@ -80,3 +84,7 @@ jobs:
       - name: Run deterministic expert evaluation
         working-directory: go-control
         run: go run ./cmd/harness --eval evals/mock-demo.json --trace-file "$RUNNER_TEMP/go-control-evaluation.jsonl"
+
+      - name: Run key-free mission handoff
+        working-directory: go-control
+        run: go run ./cmd/harness --mission missions/mock-handoff.json --text "mission-handoff-marker" --trace-file "$RUNNER_TEMP/go-control-mission.jsonl"

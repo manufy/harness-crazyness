@@ -52,7 +52,23 @@ go run ./cmd/harness --list-experts
 go run ./cmd/harness --expert mock-demo --text "Check expert selection"
 ```
 
-`mock-demo` verifies profile selection without calling a model. Model-backed profiles such as `code-reviewer`, `research-analyst`, and `technical-writer` use OpenRouter by default; set `OPENROUTER_API_KEY` before running them. Override the profile directory with `--experts-dir`. Expert profiles do not yet coordinate multiple experts; they are the first executable layer for specialist identity and routing.
+`mock-demo` checks the request flow without calling a model and returns only the latest user turn; it is not an LLM and never echoes system instructions or earlier chat turns. Model-backed profiles such as `code-reviewer`, `research-analyst`, and `technical-writer` use OpenRouter by default; set `OPENROUTER_API_KEY` before running them. Override the profile directory with `--experts-dir`.
+
+Run a declared sequence of experts with `--mission`. Each stage receives the original task and the preceding stage outputs as untrusted evidence. The sequence is fixed in a versioned JSON file, limited to eight stages and ten minutes, and each stage is traced without storing message content:
+
+```sh
+go run ./cmd/harness --mission missions/incident-response.json \
+  --text "Analyze the synthetic transfer incident" \
+  --trace-file /tmp/go-control-mission.jsonl
+```
+
+The incident mission uses model-backed profiles and may incur provider costs. Try the key-free sequential handoff with:
+
+```sh
+go run ./cmd/harness --mission missions/mock-handoff.json --text "mission-handoff-marker"
+```
+
+Dynamic expert selection, parallel delegation, and tool execution are not implemented.
 
 ## Astro chat frontend
 
