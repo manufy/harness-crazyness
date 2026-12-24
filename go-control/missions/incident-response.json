@@ -1,0 +1,22 @@
+{
+  "version": "1",
+  "id": "incident-response",
+  "name": "Incident response analysis",
+  "steps": [
+    {
+      "id": "analyze-evidence",
+      "expert_id": "research-analyst",
+      "instruction": "Separate observed facts, plausible hypotheses, and missing evidence. Do not invent business rules."
+    },
+    {
+      "id": "review-code",
+      "expert_id": "code-reviewer",
+      "instruction": "Review the supplied code and prior analysis. Identify concrete risks and focused tests; distinguish verified defects from uncertain business behavior."
+    },
+    {
+      "id": "write-postmortem",
+      "expert_id": "technical-writer",
+      "instruction": "Write a concise incident report using the task and prior findings. Label unknowns and do not claim facts that were not established."
+    }
+  ]
+}

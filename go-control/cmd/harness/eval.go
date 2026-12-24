@@ -164,7 +164,7 @@ func runEvaluationFile(path, expertsDir, tracePath string) error {
 			logError(fmt.Sprintf("Falló la evaluación %s: %s", testCase.ID, safeLog(runErr.Error())))
 		}
 		if tracePath != "" {
-			if err := appendExecutionTrace(tracePath, effectiveRequest, response, elapsed, outcome, plugin, &profile, suite.Name, testCase.ID); err != nil {
+			if err := appendExecutionTrace(tracePath, effectiveRequest, response, elapsed, outcome, plugin, &profile, traceContext{EvalSuite: suite.Name, EvalCase: testCase.ID}); err != nil {
 				return err
 			}
 		}
