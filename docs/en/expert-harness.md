@@ -32,7 +32,7 @@ Missions are bounded to eight stages and ten minutes. `--trace-file` records has
 
 ## Local web interface
 
-The Astro app in `go-control/web/` provides a bilingual chat UI. The Go process exposes `GET /api/experts` and `POST /api/chat`; it binds to loopback only, bounds concurrent work and request sizes, and does not return system prompts in the profile listing. Provider credentials remain in the Go process and are never sent to the browser. The packaged Go server serves the built static UI from `web/dist`.
+The Astro app in `go-control/web/` provides a bilingual chat UI. The Go process exposes `GET /api/experts`, `POST /api/chat`, and `POST /api/missions/incident-response`; it binds to loopback only, bounds concurrent work and request sizes, and does not return system prompts in the profile listing. The web incident mission runs the analyst and reviewer in parallel, then passes both outputs to the writer. It returns each result with duration and protocol checks; those checks do not grade semantic accuracy. Provider credentials remain in the Go process and are never sent to the browser. The packaged Go server serves the built static UI from `web/dist`.
 
 For development, run the Go API and Astro dev server in separate terminals:
 

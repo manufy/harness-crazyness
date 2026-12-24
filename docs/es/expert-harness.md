@@ -32,7 +32,7 @@ Las misiones tienen un máximo de ocho etapas y diez minutos. `--trace-file` reg
 
 ## Interfaz web local
 
-La app Astro en `go-control/web/` ofrece un chat bilingüe. El proceso Go expone `GET /api/experts` y `POST /api/chat`; solo escucha en loopback, limita el trabajo concurrente y el tamaño de las peticiones, y no devuelve los prompts de sistema al listar perfiles. Las credenciales de proveedores permanecen en el proceso Go y nunca se envían al navegador. El servidor empaquetado sirve la interfaz estática desde `web/dist`.
+La app Astro en `go-control/web/` ofrece un chat bilingüe. El proceso Go expone `GET /api/experts`, `POST /api/chat` y `POST /api/missions/incident-response`; solo escucha en loopback, limita el trabajo concurrente y el tamaño de las peticiones, y no devuelve los prompts de sistema al listar perfiles. La misión web de incidentes ejecuta el analista y el revisor en paralelo y pasa ambas respuestas al redactor. Devuelve cada resultado con duración y comprobaciones del protocolo; estas no califican la veracidad semántica. Las credenciales de proveedores permanecen en el proceso Go y nunca se envían al navegador. El servidor empaquetado sirve la interfaz estática desde `web/dist`.
 
 Para desarrollo, ejecuta la API Go y el servidor Astro en terminales separadas:
 

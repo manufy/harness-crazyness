@@ -1,6 +1,6 @@
 # go-control demos
 
-The demos below use the existing expert profiles and local Astro chat. They show profile selection, provider configuration, and the bounded static mission runner; they do not imply dynamic planning or autonomous tool use.
+The demos below use the existing expert profiles and local Astro chat. They show profile selection, provider configuration, and bounded static missions; they do not imply dynamic planning or autonomous tool use.
 
 ## Start the local demo
 
@@ -37,13 +37,17 @@ This demonstrates a human-directed handoff between two profiles in the UI.
 
 ## Demo 3: production incident walkthrough
 
-The **Transfer incident** buttons use the same synthetic logs and Go function for the research analyst, code reviewer, and technical writer. The example shows a negative transfer amount increasing the displayed balance; whether that is invalid business behavior is deliberately left unknown.
+The **Transfer incident** buttons use the same synthetic logs and Go function for the research analyst, code reviewer, and technical writer. The example shows a negative transfer amount increasing the displayed balance; whether that is invalid business behavior is deliberately left unknown. Individual results remain available for comparing specialists.
+
+The **Run the full mission** button starts the analyst and reviewer in parallel; once both finish, the writer synthesizes their results. The UI shows every stage's output, duration, and protocol checks. These checks confirm a valid, non-empty response but do not grade factual accuracy or semantic quality. Model calls use the configured providers and may incur costs.
+
+You can also run the stages individually:
 
 1. Choose **Investigate the evidence** and send the prompt. Note the facts, hypotheses, and missing evidence.
 2. Copy the answer, choose **Review the code**, then replace the prefilled prompt with a request that includes the analyst's findings. Paste the findings and ask for focused risks and tests.
 3. Copy both results, choose **Write a postmortem**, and paste them into a request for a concise report that labels unknowns.
 
-The browser demo data is synthetic, and those browser calls remain independent. The user manually carries the results between experts; no production systems are contacted.
+The browser demo data is synthetic; no production systems are contacted. The full mission follows a fixed declared workflow, not a dynamic planner.
 
 ## Demo 4: local, key-free request
 
