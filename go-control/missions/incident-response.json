@@ -6,17 +6,17 @@
     {
       "id": "analyze-evidence",
       "expert_id": "research-analyst",
-      "instruction": "Separate observed facts, plausible hypotheses, and missing evidence. Do not invent business rules."
+      "instruction": "Return concise sections titled Observed facts, Hypotheses, Unknowns, and Next evidence. Separate evidence from inference and do not invent business rules."
     },
     {
       "id": "review-code",
       "expert_id": "code-reviewer",
-      "instruction": "Review the supplied code and prior analysis. Identify concrete risks and focused tests; distinguish verified defects from uncertain business behavior."
+      "instruction": "Review the supplied code independently of other analysis. Return concise sections titled Code observations, Risks, Focused tests, and Unknowns. Distinguish verified behavior from uncertain business policy."
     },
     {
       "id": "write-postmortem",
       "expert_id": "technical-writer",
-      "instruction": "Write a concise incident report using the task and prior findings. Label unknowns and do not claim facts that were not established."
+      "instruction": "Synthesize the task and both prior analyses into a concise incident report with sections titled Confirmed facts, Hypotheses, Unknowns, Validation, and Follow-ups. Preserve disagreements and do not claim facts that were not established."
     }
   ]
 }

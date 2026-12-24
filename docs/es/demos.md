@@ -1,6 +1,6 @@
 # Demos de go-control
 
-Estos demos usan los perfiles de expertos y el chat local de Astro. Muestran selección de perfiles, configuración de proveedores y el ejecutor de misiones estáticas y acotadas; no implican planificación dinámica ni uso autónomo de herramientas.
+Estos demos usan los perfiles de expertos y el chat local de Astro. Muestran selección de perfiles, configuración de proveedores y misiones estáticas y acotadas; no implican planificación dinámica ni uso autónomo de herramientas.
 
 ## Iniciar el demo local
 
@@ -37,13 +37,17 @@ Esto demuestra un traspaso entre perfiles dirigido por una persona dentro de la 
 
 ## Demo 3: recorrido de un incidente
 
-Los botones del **Incidente de transferencias** usan los mismos logs y la misma función Go sintéticos para el analista, el revisor de código y el redactor técnico. El ejemplo muestra que una cantidad negativa aumenta el saldo presentado; se deja intencionadamente sin resolver si eso infringe una regla de negocio.
+Los botones del **Incidente de transferencias** usan los mismos logs y la misma función Go sintéticos para el analista, el revisor de código y el redactor técnico. El ejemplo muestra que una cantidad negativa aumenta el saldo presentado; se deja intencionadamente sin resolver si eso infringe una regla de negocio. Los resultados individuales siguen disponibles para comparar especialistas.
+
+El botón **Ejecutar misión completa** inicia el analista y el revisor en paralelo; cuando ambos terminan, el redactor sintetiza sus resultados. La interfaz muestra la salida de cada etapa, su duración y las comprobaciones del contrato. Estas comprobaciones confirman una respuesta válida y no vacía, pero no califican la veracidad ni la calidad semántica. Las llamadas usan los modelos configurados y pueden generar costes.
+
+También puedes ejecutar las etapas individualmente:
 
 1. Elige **Investigar evidencias** y envía el prompt. Anota los hechos, las hipótesis y las evidencias que faltan.
 2. Copia la respuesta, elige **Revisar el código** y reemplaza el prompt precargado por una petición que incluya los hallazgos del analista. Pega los hallazgos y pide riesgos y pruebas concretas.
 3. Copia ambos resultados, elige **Redactar postmortem** y pégalos en una petición para redactar un informe breve que indique lo que se desconoce.
 
-Los datos del demo del navegador son sintéticos y sus llamadas siguen siendo independientes. La persona pasa los resultados manualmente; no se contactan sistemas de producción.
+Los datos del demo del navegador son sintéticos; no se contactan sistemas de producción. La misión completa sigue un flujo fijo declarado, no un planificador dinámico.
 
 ## Demo 4: petición local sin claves
 

@@ -122,7 +122,14 @@ const apiBase =
                 </button>
               </div>
               <p class="demo-note" data-i18n="incidentNote">
-                Cada paso es independiente. Copia la respuesta antes de cambiar de experto para hacer un traspaso manual.
+                Los resultados individuales siguen disponibles para comparar especialistas.
+              </p>
+              <button id="run-incident-mission" class="run-mission-button" type="button" disabled>
+                <span aria-hidden="true">▶</span>
+                <span data-i18n="runMission">Ejecutar misión completa</span>
+              </button>
+              <p class="demo-note" data-i18n="missionDescription">
+                Analista y revisor trabajan en paralelo; el redactor sintetiza ambos resultados.
               </p>
             </div>
             <div class="demo-group">
@@ -148,6 +155,7 @@ const apiBase =
               </p>
             </div>
           </div>
+          <section id="mission-results" class="mission-results" aria-live="polite" hidden></section>
 
           <form id="composer" class="composer">
             <label class="sr-only" for="prompt" data-i18n="promptLabel">Tu mensaje</label>
@@ -209,7 +217,21 @@ const apiBase =
       incidentAnalyst: "Investigar evidencias",
       incidentReviewer: "Revisar el código",
       incidentWriter: "Redactar postmortem",
-      incidentNote: "Cada paso es independiente. Copia la respuesta antes de cambiar de experto para hacer un traspaso manual.",
+      incidentNote: "Los resultados individuales siguen disponibles para comparar especialistas.",
+      runMission: "Ejecutar misión completa",
+      missionDescription: "Analista y revisor trabajan en paralelo; el redactor sintetiza ambos. Son tres llamadas a modelos y pueden generar costes.",
+      missionRunning: "Ejecutando misión…",
+      missionRunningParallel: "En ejecución en paralelo",
+      missionWaiting: "Esperando los dos análisis",
+      missionCompleted: "Misión completada",
+      missionFailed: "La misión no pudo completarse.",
+      missionStageComplete: "Completada",
+      missionTechnicalChecks: "Comprobaciones técnicas",
+      missionProtocolCheck: "Respuesta válida según el protocolo",
+      missionTextCheck: "La respuesta contiene texto",
+      missionValidationNote: "Estas comprobaciones verifican el formato y que haya contenido; no certifican la veracidad ni la calidad semántica.",
+      missionOutput: "Resultado",
+      missionDuration: (milliseconds) => `${milliseconds} ms`,
       offlineTitle: "Comprobar el recorrido sin modelo",
       demoOffline: "Probar sin API key",
       demoNote: "El demo mock solo confirma el recorrido; los expertos reales necesitan credenciales de proveedor.",
@@ -253,7 +275,21 @@ const apiBase =
       incidentAnalyst: "Investigate the evidence",
       incidentReviewer: "Review the code",
       incidentWriter: "Write a postmortem",
-      incidentNote: "Each step is independent. Copy the answer before switching experts to hand it off manually.",
+      incidentNote: "Individual results remain available for comparing specialists.",
+      runMission: "Run the full mission",
+      missionDescription: "The analyst and reviewer work in parallel; the writer synthesizes both. This makes three model calls and may incur costs.",
+      missionRunning: "Running mission…",
+      missionRunningParallel: "Running in parallel",
+      missionWaiting: "Waiting for both analyses",
+      missionCompleted: "Mission complete",
+      missionFailed: "The mission could not be completed.",
+      missionStageComplete: "Complete",
+      missionTechnicalChecks: "Technical checks",
+      missionProtocolCheck: "Response matches the protocol",
+      missionTextCheck: "Response contains text",
+      missionValidationNote: "These checks verify format and the presence of content; they do not certify factual accuracy or semantic quality.",
+      missionOutput: "Result",
+      missionDuration: (milliseconds) => `${milliseconds} ms`,
       offlineTitle: "Verify the request flow without a model",
       demoOffline: "Try without an API key",
       demoNote: "The mock demo only verifies the request flow; real experts need provider credentials.",
@@ -317,6 +353,8 @@ ${incidentEvidence}`,
   const prompt = document.querySelector("#prompt");
   const sendButton = document.querySelector("#send");
   const clearButton = document.querySelector("#clear-chat");
+  const missionButton = document.querySelector("#run-incident-mission");
+  const missionResults = document.querySelector("#mission-results");
   const errorMessage = document.querySelector("#error-message");
   const connectionText = document.querySelector("#connection-text");
   const connectionBanner = document.querySelector("#connection-banner");
@@ -325,6 +363,7 @@ ${incidentEvidence}`,
   let selectedExpert = null;
   let conversation = [];
   let sending = false;
+  let missionRunning = false;
 
   function t(key, ...args) {
     const value = translations[language][key];
@@ -347,8 +386,9 @@ ${incidentEvidence}`,
     connectionText.textContent = connected ? t("connected") : t("disconnected");
     connectionBanner.classList.toggle("is-connected", connected);
     connectionBanner.classList.toggle("is-disconnected", !connected);
-    prompt.disabled = !connected || !selectedExpert || sending;
-    sendButton.disabled = !connected || !selectedExpert || sending;
+    prompt.disabled = !connected || !selectedExpert || sending || missionRunning;
+    sendButton.disabled = !connected || !selectedExpert || sending || missionRunning;
+    missionButton.disabled = !connected || sending || missionRunning;
   }
 
   function setError(message) {
@@ -434,7 +474,7 @@ ${incidentEvidence}`,
 
   document.querySelectorAll("[data-demo]").forEach((button) => {
     button.addEventListener("click", () => {
-      if (sending) return;
+      if (sending || missionRunning) return;
       const expert = experts.find((candidate) => candidate.id === button.dataset.expert);
       if (!expert) {
         setError(t("demoUnavailable"));
@@ -451,6 +491,117 @@ ${incidentEvidence}`,
       setError("");
       prompt.focus();
     });
+  });
+
+  function createMissionCard() {
+    const card = document.createElement("article");
+    card.className = "mission-card";
+    const header = document.createElement("div");
+    header.className = "mission-card-header";
+    const title = document.createElement("h3");
+    title.textContent = language === "es" ? "Incidente de transferencias" : "Transfer incident";
+    const status = document.createElement("span");
+    status.className = "mission-status";
+    status.textContent = t("missionRunning");
+    header.append(title, status);
+    const validationNote = document.createElement("p");
+    validationNote.className = "mission-validation-note";
+    validationNote.textContent = t("missionValidationNote");
+    const stageViews = [
+      { title: t("incidentAnalyst"), state: t("missionRunningParallel") },
+      { title: t("incidentReviewer"), state: t("missionRunningParallel") },
+      { title: t("incidentWriter"), state: t("missionWaiting") },
+    ].map((stage) => {
+      const section = document.createElement("section");
+      section.className = "mission-stage";
+      const stageHeader = document.createElement("div");
+      stageHeader.className = "mission-stage-header";
+      const stageTitle = document.createElement("h4");
+      stageTitle.textContent = stage.title;
+      const stageState = document.createElement("span");
+      stageState.textContent = stage.state;
+      stageHeader.append(stageTitle, stageState);
+      section.append(stageHeader);
+      card.append(section);
+      return { section, stageHeader, stageTitle, stageState };
+    });
+    card.prepend(header);
+    card.append(validationNote);
+    missionResults.replaceChildren(card);
+    missionResults.hidden = false;
+    return { status, stageViews };
+  }
+
+  function renderMissionStages(stageViews, stages) {
+    stages.forEach((stage, index) => {
+      const view = stageViews[index];
+      view.stageTitle.textContent = `${stage.name} · ${t("missionDuration", stage.duration_ms)}`;
+      view.stageState.textContent = t("missionStageComplete");
+      view.stageState.className = "mission-stage-status is-complete";
+      const outputLabel = document.createElement("h5");
+      outputLabel.textContent = t("missionOutput");
+      const output = document.createElement("p");
+      output.className = "mission-stage-output";
+      output.textContent = stage.text;
+      const checksTitle = document.createElement("h5");
+      checksTitle.textContent = t("missionTechnicalChecks");
+      const checks = document.createElement("ul");
+      checks.className = "mission-checks";
+      stage.checks.forEach((check) => {
+        const item = document.createElement("li");
+        item.textContent = t(check === "protocol-valid" ? "missionProtocolCheck" : "missionTextCheck");
+        checks.append(item);
+      });
+      view.section.append(outputLabel, output, checksTitle, checks);
+    });
+  }
+
+  missionButton.addEventListener("click", async () => {
+    if (sending || missionRunning) return;
+    missionRunning = true;
+    expertSelect.disabled = true;
+    document.querySelectorAll("[data-demo]").forEach((button) => { button.disabled = true; });
+    setConnection(true);
+    setError("");
+    const missionCard = createMissionCard();
+    messagesElement.scrollTop = messagesElement.scrollHeight;
+
+    try {
+      const response = await fetch(`${apiBase}/api/missions/incident-response`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ task: incidentEvidence }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t("unknownError"));
+      const expectedStageIds = ["analyze-evidence", "review-code", "write-postmortem"];
+      const expectedChecks = ["protocol-valid", "text-present"];
+      if (data.status !== "completed" || !Array.isArray(data.stages) || data.stages.length !== 3 ||
+          data.stages.some((stage, index) =>
+            stage.step_id !== expectedStageIds[index] ||
+            !stage.name ||
+            typeof stage.text !== "string" ||
+            !Array.isArray(stage.checks) ||
+            stage.checks.length !== expectedChecks.length ||
+            expectedChecks.some((check) => !stage.checks.includes(check)) ||
+            !Number.isFinite(stage.duration_ms) ||
+            stage.duration_ms < 0
+          )) {
+        throw new Error(t("unknownError"));
+      }
+      missionCard.status.textContent = t("missionCompleted");
+      missionCard.status.classList.add("is-complete");
+      renderMissionStages(missionCard.stageViews, data.stages);
+    } catch (error) {
+      missionCard.status.textContent = t("missionFailed");
+      missionCard.status.classList.add("is-failed");
+      setError(error instanceof Error ? error.message : t("unknownError"));
+    } finally {
+      missionRunning = false;
+      expertSelect.disabled = false;
+      document.querySelectorAll("[data-demo]").forEach((button) => { button.disabled = false; });
+      setConnection(true);
+    }
   });
 
   prompt.addEventListener("keydown", (event) => {
@@ -470,11 +621,12 @@ ${incidentEvidence}`,
   composer.addEventListener("submit", async (event) => {
     event.preventDefault();
     const text = prompt.value.trim();
-    if (!text || !selectedExpert || sending) return;
+    if (!text || !selectedExpert || sending || missionRunning) return;
     const previousConversation = conversation;
     conversation = [...conversation, { role: "user", content: [{ type: "text", text }] }];
     sending = true;
     expertSelect.disabled = true;
+    missionButton.disabled = true;
     document.querySelectorAll("[data-demo]").forEach((button) => { button.disabled = true; });
     prompt.disabled = true;
     sendButton.disabled = true;
@@ -595,7 +747,27 @@ ${incidentEvidence}`,
   .demo-panel .suggestions button { font-size: 10px; }
   .demo-panel .suggestions button:disabled { opacity: .45; cursor: not-allowed; }
   .demo-note { margin-top: 9px; }
+  .run-mission-button {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 9px 12px;
+    border: 1px solid #625399; border-radius: 9px; color: #e8e2ff;
+    background: linear-gradient(120deg, #39305e, #28243f); font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .run-mission-button:hover:not(:disabled) { border-color: #9c87ff; background: #373052; }
+  .run-mission-button:disabled { opacity: .45; cursor: not-allowed; }
   .messages { display: flex; flex: 1; flex-direction: column; gap: 17px; min-height: 240px; overflow-y: auto; padding: 26px 0; }
+  .mission-results { margin: 0 0 18px; }
+  .mission-card { padding: 16px; border: 1px solid #3c3658; border-radius: 12px; background: #171b2b; }
+  .mission-card-header, .mission-stage-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mission-card-header h3 { margin: 0; font-size: 14px; }
+  .mission-status, .mission-stage-header > span { color: #aaa1cc; font-size: 10px; }
+  .mission-status.is-complete, .mission-stage-status.is-complete { color: #8bd8ad; }
+  .mission-status.is-failed { color: #f2a1a1; }
+  .mission-validation-note { margin: 8px 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+  .mission-stage { margin-top: 10px; padding: 12px; border: 1px solid #2d3447; border-radius: 9px; background: #131927; }
+  .mission-stage-header h4 { margin: 0; font-size: 11px; }
+  .mission-stage h5 { margin: 12px 0 5px; color: #aaa1cc; font-size: 10px; }
+  .mission-stage-output { margin: 0; color: #d3d7e3; font-size: 11px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mission-checks { display: flex; flex-wrap: wrap; gap: 6px 15px; margin: 0; padding-left: 16px; color: #91d6ad; font-size: 10px; }
   .welcome { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; padding: 30px 12px; text-align: center; }
   .welcome[hidden] { display: none; }
   .welcome-mark { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 18px; border: 1px solid #534584; border-radius: 17px; color: #c7b9ff; background: #2b2544; box-shadow: 0 0 40px #8068ed1c; font-size: 26px; }

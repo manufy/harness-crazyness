@@ -23,10 +23,11 @@ import (
 const maxConcurrentAPIRequests = 2
 
 type expertAPI struct {
-	expertsDir string
-	staticDir  string
-	active     chan struct{}
-	runExpert  func(context.Context, ExpertProfile, protocol.Request) (protocol.Response, error)
+	expertsDir  string
+	missionsDir string
+	staticDir   string
+	active      chan struct{}
+	runExpert   func(context.Context, ExpertProfile, protocol.Request) (protocol.Response, error)
 }
 
 type publicExpert struct {
@@ -51,10 +52,11 @@ type chatResponse struct {
 
 func newExpertAPI(expertsDir string) *expertAPI {
 	return &expertAPI{
-		expertsDir: expertsDir,
-		staticDir:  "web/dist",
-		active:     make(chan struct{}, maxConcurrentAPIRequests),
-		runExpert:  executeExpert,
+		expertsDir:  expertsDir,
+		missionsDir: "missions",
+		staticDir:   "web/dist",
+		active:      make(chan struct{}, maxConcurrentAPIRequests),
+		runExpert:   executeExpert,
 	}
 }
 
@@ -70,7 +72,7 @@ func serveExpertAPI(address, expertsDir string) error {
 		Handler:           newExpertAPI(expertsDir).handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      125 * time.Second,
+		WriteTimeout:      maxMissionDuration + 5*time.Second,
 		IdleTimeout:       60 * time.Second,
 		MaxHeaderBytes:    16 << 10,
 	}
@@ -97,6 +99,7 @@ func (api *expertAPI) handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/experts", api.handleExperts)
 	mux.HandleFunc("POST /api/chat", api.handleChat)
+	mux.HandleFunc("POST /api/missions/incident-response", api.handleIncidentMission)
 	mux.Handle("GET /", http.FileServer(http.Dir(api.staticDir)))
 	return api.withCORS(mux)
 }
@@ -120,7 +123,8 @@ func (api *expertAPI) withCORS(next http.Handler) http.Handler {
 			w.Header().Add("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {
-			if r.URL.Path != "/api/experts" && r.URL.Path != "/api/chat" {
+			if r.URL.Path != "/api/experts" && r.URL.Path != "/api/chat" &&
+				r.URL.Path != "/api/missions/incident-response" {
 				http.NotFound(w, r)
 				return
 			}
