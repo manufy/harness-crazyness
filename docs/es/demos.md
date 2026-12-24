@@ -56,6 +56,14 @@ cd go-control
 go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
 ```
 
+Para ejecutar una evaluación base repetible y sin claves, con resumen legible por máquina y trazas JSONL que solo guardan metadatos:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Las aserciones de evaluación comparan texto literal; no califican la semántica. Las trazas contienen hashes y metadatos de ejecución, nunca el contenido de prompts/respuestas ni credenciales.
+
 ## Demo 5: conservar el experto y cambiar el modelo
 
 Desde el directorio `go-control`, copia `experts/code-reviewer.json` a un directorio temporal de perfiles, asigna a la copia un `id` y un nombre de archivo que coincidan, y cambia solamente `provider` y `model`. Conserva las capacidades y `system_prompt`.

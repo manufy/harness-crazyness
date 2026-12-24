@@ -56,6 +56,14 @@ cd go-control
 go run ./cmd/harness --expert mock-demo --text "Check expert selection"
 ```
 
+For a repeatable, key-free baseline with a machine-readable summary and metadata-only JSONL traces, run:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Evaluation assertions are literal text checks, not semantic grading. Trace records contain hashes and execution metadata, never prompt/response bodies or credentials.
+
 ## Demo 5: keep the expert, swap the model
 
 From the `go-control` directory, copy `experts/code-reviewer.json` into a temporary profile directory, give the copy a new matching `id` and filename, then change only `provider` and `model`. Keep the capabilities and `system_prompt` unchanged.
