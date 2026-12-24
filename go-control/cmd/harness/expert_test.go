@@ -155,7 +155,7 @@ func TestExpertPluginEnvironmentUsesProfileModelAndAllowlist(t *testing.T) {
 	}
 }
 
-func TestHarnessRunsSelectedExpertProfile(t *testing.T) {
+func TestMockExpertReturnsLatestTurnWithoutReflectingSystemPrompt(t *testing.T) {
 	if _, err := exec.LookPath("python3"); err != nil {
 		t.Skip("python3 is required for the expert integration test")
 	}
@@ -177,14 +177,112 @@ func TestHarnessRunsSelectedExpertProfile(t *testing.T) {
 	profile.SystemPrompt = "You are a test specialist."
 	writeExpertProfile(t, expertsDir, profile)
 
-	command := exec.Command(harness, "--expert", profile.ID, "--experts-dir", expertsDir, "--text", "integration prompt")
+	request := protocol.Request{
+		ProtocolVersion: protocol.Version,
+		ID:              "integration-request",
+		Messages: []protocol.Message{
+			{Role: "user", Content: []protocol.ContentPart{{Type: "text", Text: "prior user turn"}}},
+			{Role: "assistant", Content: []protocol.ContentPart{{Type: "text", Text: "prior assistant response"}}},
+			{Role: "user", Content: []protocol.ContentPart{{Type: "text", Text: "latest user turn"}}},
+		},
+	}
+	requestData, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	requestPath := filepath.Join(t.TempDir(), "request.json")
+	if err := os.WriteFile(requestPath, requestData, 0o600); err != nil {
+		t.Fatalf("write request: %v", err)
+	}
+
+	command := exec.Command(harness, "--expert", profile.ID, "--experts-dir", expertsDir, "--request", requestPath)
 	command.Dir = projectRoot
 	output, err := command.CombinedOutput()
 	if err != nil {
 		t.Fatalf("run expert profile: %v\n%s", err, output)
 	}
-	if !strings.Contains(string(output), profile.SystemPrompt) || !strings.Contains(string(output), "integration prompt") {
-		t.Fatalf("expert prompt or user prompt missing from mock response: %s", output)
+	text := string(output)
+	if !strings.Contains(text, "latest user turn") {
+		t.Fatalf("latest user turn missing from mock response: %s", output)
+	}
+	for _, privateOrPriorText := range []string{profile.SystemPrompt, "prior user turn", "prior assistant response"} {
+		if strings.Contains(text, privateOrPriorText) {
+			t.Fatalf("mock response reflected private or prior text %q: %s", privateOrPriorText, output)
+		}
+	}
+}
+
+func TestHarnessRunsExplicitMissionAndTracesHandoffs(t *testing.T) {
+	if _, err := exec.LookPath("python3"); err != nil {
+		t.Skip("python3 is required for the mission integration test")
+	}
+
+	_, testFile, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller() did not return the test file path")
+	}
+	projectRoot := filepath.Clean(filepath.Join(filepath.Dir(testFile), "../.."))
+	harness := filepath.Join(t.TempDir(), "harness")
+	build := exec.Command("go", "build", "-o", harness, ".")
+	build.Dir = filepath.Join(projectRoot, "cmd", "harness")
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build harness: %v\n%s", err, output)
+	}
+
+	expertsDir := t.TempDir()
+	profile := testMockExpert("test-expert")
+	writeExpertProfile(t, expertsDir, profile)
+	mission := missionDefinition{
+		Version: "1",
+		ID:      "handoff-check",
+		Name:    "Handoff check",
+		Steps: []missionStep{
+			{ID: "first-pass", ExpertID: profile.ID, Instruction: "Include first-stage-marker in your simulated output."},
+			{ID: "synthesis", ExpertID: profile.ID, Instruction: "Synthesize the prior stage and retain first-stage-marker."},
+		},
+	}
+	missionData, err := json.Marshal(mission)
+	if err != nil {
+		t.Fatalf("marshal mission: %v", err)
+	}
+	missionPath := filepath.Join(t.TempDir(), "mission.json")
+	if err := os.WriteFile(missionPath, missionData, 0o600); err != nil {
+		t.Fatalf("write mission: %v", err)
+	}
+	tracePath := filepath.Join(t.TempDir(), "mission.jsonl")
+	command := exec.Command(harness, "--mission", missionPath, "--experts-dir", expertsDir,
+		"--text", "mission-goal-marker", "--trace-file", tracePath)
+	command.Dir = projectRoot
+	output, err := command.CombinedOutput()
+	if err != nil {
+		t.Fatalf("run mission: %v\n%s", err, output)
+	}
+	text := string(output)
+	for _, expected := range []string{"mission-goal-marker", "first-stage-marker"} {
+		if !strings.Contains(text, expected) {
+			t.Fatalf("mission output missing %q: %s", expected, output)
+		}
+	}
+	if strings.Contains(text, profile.SystemPrompt) {
+		t.Fatalf("mock response exposed system prompt: %s", output)
+	}
+
+	trace, err := os.ReadFile(tracePath)
+	if err != nil {
+		t.Fatalf("read mission trace: %v", err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(trace)), "\n")
+	if len(lines) != 2 || strings.Contains(string(trace), "mission-goal-marker") {
+		t.Fatalf("mission trace should have two metadata-only records: %s", trace)
+	}
+	for index, stepID := range []string{"first-pass", "synthesis"} {
+		var record executionTrace
+		if err := json.Unmarshal([]byte(lines[index]), &record); err != nil {
+			t.Fatalf("decode trace line %d: %v", index, err)
+		}
+		if record.MissionID != mission.ID || record.MissionStep != stepID || record.Outcome != "success" {
+			t.Fatalf("trace line %d = %#v", index, record)
+		}
 	}
 }
 

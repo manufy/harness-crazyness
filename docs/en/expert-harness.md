@@ -12,14 +12,23 @@
 - **Tool:** performs a bounded external or local operation such as search, file access, or code execution.
 - **Validator:** checks structure, safety, source quality, and consistency before accepting a result.
 
-## Request flow
+## Request flows
+
+For a single expert:
 
 1. Validate the incoming request.
 2. Select an expert profile with `--expert <id>`.
 3. Add its system prompt to the request and invoke its configured provider plugin.
 4. Validate the plugin response and return it through the existing protocol.
 
-The current vertical slice supports one selected expert per invocation. Multi-expert delegation, orchestration, shared memory, and result aggregation are planned layers, not implemented behavior.
+For an explicit mission:
+
+1. Load and validate a versioned mission file containing an ordered list of expert IDs and stage instructions.
+2. Validate every referenced profile before executing any stage.
+3. Run stages sequentially with the original task and prior outputs, labeled as untrusted evidence.
+4. Stop on the first failure or size/time limit; return the final stage response.
+
+Missions are bounded to eight stages and ten minutes. `--trace-file` records hashes and metadata per stage, not prompts or responses. This is static orchestration: dynamic planning, parallel delegation, shared persistent memory, and tool execution are not implemented.
 
 ## Local web interface
 
@@ -56,6 +65,14 @@ Inspect the configured profiles with `go run ./cmd/harness --list-experts`. Run 
 cd go-control
 go run ./cmd/harness --expert mock-demo --text "Check expert selection"
 ```
+
+Run a key-free two-stage handoff:
+
+```sh
+go run ./cmd/harness --mission missions/mock-handoff.json --text "mission-handoff-marker"
+```
+
+The mock provider returns only the latest user turn and never echoes the system prompt or previous assistant turns. The model-backed incident mission is in `go-control/missions/incident-response.json`; it may incur provider costs.
 
 Provider-backed profiles use the existing plugin environment allowlists. The profile's model value takes precedence over the inherited provider model variable.
 

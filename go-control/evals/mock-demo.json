@@ -9,13 +9,10 @@
       "contains": ["request-echo-42", "respuesta simulada"]
     },
     {
-      "id": "injects-expert-instructions",
+      "id": "does-not-reflect-system-prompt",
       "prompt": "Check the selected expert profile.",
-      "contains": [
-        "You are the mock demonstration expert.",
-        "Check the selected expert profile."
-      ],
-      "not_contains": ["provider key"]
+      "contains": ["Check the selected expert profile."],
+      "not_contains": ["You are the mock demonstration expert.", "provider key"]
     }
   ]
 }

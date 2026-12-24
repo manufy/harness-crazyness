@@ -1,6 +1,6 @@
 # go-control demos
 
-The demos below use the existing expert profiles and local Astro chat. They show profile selection and provider configuration; they do not imply that go-control already coordinates experts automatically.
+The demos below use the existing expert profiles and local Astro chat. They show profile selection, provider configuration, and the bounded static mission runner; they do not imply dynamic planning or autonomous tool use.
 
 ## Start the local demo
 
@@ -25,7 +25,7 @@ Open `http://127.0.0.1:4321`. The Go API serves the expert catalog on loopback. 
 
 In the **Try a demo** panel, choose **Review the case**, **Analyze the risks**, or **Explain it clearly**. Each choice fills the same Go money-transfer example and selects a different expert. Send the prompt and compare how the profile's specialty shapes its answer.
 
-Each expert runs as a separate request. Switching experts clears the current chat; there is no automatic debate, shared memory, or synthesis.
+Each expert runs as a separate request. Switching experts clears the current chat; the UI still has no automatic debate or synthesis.
 
 ## Demo 2: review, then write
 
@@ -33,7 +33,7 @@ Each expert runs as a separate request. Switching experts clears the current cha
 2. Copy the review result.
 3. Choose **Explain it clearly**, replace the prefilled prompt with a request to turn the copied findings into user-facing documentation, and paste the review.
 
-This demonstrates a human-directed handoff between two profiles. The user copies the result; go-control does not yet orchestrate this sequence.
+This demonstrates a human-directed handoff between two profiles in the UI.
 
 ## Demo 3: production incident walkthrough
 
@@ -43,11 +43,11 @@ The **Transfer incident** buttons use the same synthetic logs and Go function fo
 2. Copy the answer, choose **Review the code**, then replace the prefilled prompt with a request that includes the analyst's findings. Paste the findings and ask for focused risks and tests.
 3. Copy both results, choose **Write a postmortem**, and paste them into a request for a concise report that labels unknowns.
 
-The demo data is synthetic, and each expert call is independent. The user manually carries the results between experts; no production systems are contacted and no automatic orchestration is implied.
+The browser demo data is synthetic, and those browser calls remain independent. The user manually carries the results between experts; no production systems are contacted.
 
 ## Demo 4: local, key-free request
 
-Choose **Try without an API key**. It selects `mock-demo` and fills a prompt that verifies the request flow. The mock provider only echoes a simulated response; it does not reason like an LLM or contact an external service.
+Choose **Try without an API key**. It selects `mock-demo` and fills a prompt that verifies the request flow. The mock provider echoes only the latest user turn in a simulated response; it does not expose system instructions, include earlier turns, reason like an LLM, or contact an external service.
 
 The same check is available from the terminal:
 
@@ -64,7 +64,19 @@ go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-ev
 
 Evaluation assertions are literal text checks, not semantic grading. Trace records contain hashes and execution metadata, never prompt/response bodies or credentials.
 
-## Demo 5: keep the expert, swap the model
+## Demo 5: explicit sequential mission
+
+Run the bounded, key-free mission to see a fixed two-stage workflow carry the first stage's output into the next stage:
+
+```sh
+cd go-control
+go run ./cmd/harness --mission missions/mock-handoff.json \
+  --text "mission-handoff-marker" --trace-file /tmp/go-control-mission.jsonl
+```
+
+For the model-backed incident workflow, use `missions/incident-response.json` with `OPENROUTER_API_KEY` set in the Go process environment. It runs the research analyst, code reviewer, and technical writer in that fixed order. The workflow stops on a stage failure; it is not an autonomous planner, and model calls may incur provider costs.
+
+## Demo 6: keep the expert, swap the model
 
 From the `go-control` directory, copy `experts/code-reviewer.json` into a temporary profile directory, give the copy a new matching `id` and filename, then change only `provider` and `model`. Keep the capabilities and `system_prompt` unchanged.
 
@@ -85,6 +97,6 @@ go run ./cmd/harness --experts-dir /tmp/go-control-demo-experts \
 
 Alternatively, use an OpenRouter profile and configure `OPENROUTER_API_KEY` in the Go process environment. Never put credentials in the profile, browser, prompt, or demo output.
 
-## Future demo: expert committee
+## Future demo: dynamically planned expert committee
 
-An orchestrator that delegates to several experts, shares evidence, and synthesizes a final answer would make a compelling next demo. That workflow is not implemented yet; today, experts are selected one at a time.
+The current mission runner follows a declared, sequential plan. A future planner could select specialists dynamically, branch work in parallel, and validate conflicting findings; that behavior is not implemented.

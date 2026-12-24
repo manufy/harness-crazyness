@@ -33,7 +33,7 @@ func TestAppendExecutionTraceStoresMetadataAndHashesOnly(t *testing.T) {
 	profile := testMockExpert("mock-demo")
 	profile.Model = "mock-v1"
 
-	if err := appendExecutionTrace(path, request, response, 1250*time.Millisecond, "success", "main.py", &profile, "", ""); err != nil {
+	if err := appendExecutionTrace(path, request, response, 1250*time.Millisecond, "success", "main.py", &profile, traceContext{}); err != nil {
 		t.Fatalf("appendExecutionTrace() error = %v", err)
 	}
 	data, err := os.ReadFile(path)
@@ -68,7 +68,7 @@ func TestAppendExecutionTraceAppendsJSONLines(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "trace.jsonl")
 	request := protocol.Request{ID: "request"}
 	for range 2 {
-		if err := appendExecutionTrace(path, request, protocol.Response{}, 0, "error", "", nil, "", ""); err != nil {
+		if err := appendExecutionTrace(path, request, protocol.Response{}, 0, "error", "", nil, traceContext{}); err != nil {
 			t.Fatalf("appendExecutionTrace() error = %v", err)
 		}
 	}

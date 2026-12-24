@@ -38,6 +38,7 @@ func main() {
 	requestFile := flag.String("request", "", "archivo JSON con una petición multimodal")
 	expertID := flag.String("expert", "", "ID del experto configurado en el directorio de perfiles")
 	expertsDir := flag.String("experts-dir", "experts", "directorio de perfiles de expertos")
+	missionFile := flag.String("mission", "", "archivo JSON con una secuencia explícita de expertos")
 	evaluationFile := flag.String("eval", "", "archivo JSON con una suite de evaluaciones")
 	traceFile := flag.String("trace-file", "", "archivo JSONL para registrar metadatos de ejecución sin contenido")
 	listExperts := flag.Bool("list-experts", false, "mostrar los perfiles de expertos disponibles")
@@ -46,8 +47,8 @@ func main() {
 	flag.Parse()
 
 	if *serveAPI {
-		if *evaluationFile != "" || *traceFile != "" {
-			fatal(errors.New("--eval y --trace-file solo están disponibles en modo CLI, no con --serve"))
+		if *missionFile != "" || *evaluationFile != "" || *traceFile != "" {
+			fatal(errors.New("--mission, --eval y --trace-file solo están disponibles en modo CLI, no con --serve"))
 		}
 		if err := serveExpertAPI(*listenAddress, *expertsDir); err != nil {
 			fatal(err)
@@ -56,10 +57,20 @@ func main() {
 	}
 
 	if *evaluationFile != "" {
-		if *requestFile != "" || *expertID != "" || hasPluginCommand(os.Args[1:]) {
-			fatal(errors.New("--eval no se puede combinar con --request, --expert ni un comando de plugin"))
+		if *missionFile != "" || *requestFile != "" || *expertID != "" || hasPluginCommand(os.Args[1:]) {
+			fatal(errors.New("--eval no se puede combinar con --mission, --request, --expert ni un comando de plugin"))
 		}
 		if err := runEvaluationFile(*evaluationFile, *expertsDir, *traceFile); err != nil {
+			fatal(err)
+		}
+		return
+	}
+
+	if *missionFile != "" {
+		if *requestFile != "" || *expertID != "" || hasPluginCommand(os.Args[1:]) {
+			fatal(errors.New("--mission no se puede combinar con --request, --expert ni un comando de plugin"))
+		}
+		if err := runMissionFile(*missionFile, *expertsDir, *text, *traceFile); err != nil {
 			fatal(err)
 		}
 		return
@@ -137,7 +148,7 @@ func main() {
 		if len(args) > 0 {
 			pluginName = filepath.Base(args[0])
 		}
-		if traceErr := appendExecutionTrace(*traceFile, request, response, pluginElapsed, outcome, pluginName, selectedProfile, "", ""); traceErr != nil {
+		if traceErr := appendExecutionTrace(*traceFile, request, response, pluginElapsed, outcome, pluginName, selectedProfile, traceContext{}); traceErr != nil {
 			if err != nil {
 				fatal(fmt.Errorf("%v; además, %w", err, traceErr))
 			}

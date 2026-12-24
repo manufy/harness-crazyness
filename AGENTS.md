@@ -7,7 +7,7 @@
 - Never commit API keys, tokens, or other secrets. Do not include them in logs or release assets.
 - Keep agent behavior and repository instructions in versioned source. Do not ignore `AGENTS.md`; do not add it to `.gitignore`.
 - The project's intended architecture is an expert orchestration harness, not merely a provider gateway. Treat routing, expert contracts, memory, tools, audit trails, and result validation as first-class components.
-- Executable specialist profiles live in `go-control/experts/`; provider adapters live in `go-control/plugins/`. The current CLI selects one profile per run; do not describe multi-expert delegation as implemented until it exists.
+- Executable specialist profiles live in `go-control/experts/`; provider adapters live in `go-control/plugins/`. The CLI can select one profile or run an explicitly declared sequential mission; do not describe dynamic planning, parallel delegation, or tool execution as implemented.
 - The Astro frontend lives in `go-control/web/`. Browser code must never receive provider credentials; the Go API binds only to loopback by default and enforces a local-origin allowlist.
 - Document architecture decisions in `docs/en/` and `docs/es/` using matching bilingual paths and English names for executable concepts.
 

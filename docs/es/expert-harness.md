@@ -12,14 +12,23 @@
 - **Herramienta:** ejecuta una operación externa o local acotada, como búsqueda, acceso a archivos o ejecución de código.
 - **Validador:** comprueba estructura, seguridad, calidad de las fuentes y coherencia antes de aceptar un resultado.
 
-## Flujo de petición
+## Flujos de petición
+
+Para un experto:
 
 1. Validar la petición entrante.
 2. Seleccionar un perfil de experto con `--expert <id>`.
 3. Añadir su prompt de sistema a la petición y ejecutar el plugin del proveedor configurado.
 4. Validar la respuesta del plugin y devolverla mediante el protocolo existente.
 
-La primera implementación admite un experto seleccionado por ejecución. La delegación entre expertos, la orquestación, la memoria compartida y la agregación de resultados son capas futuras, no funcionalidades implementadas.
+Para una misión explícita:
+
+1. Cargar y validar un archivo de misión versionado con una secuencia ordenada de IDs de expertos e instrucciones por etapa.
+2. Validar todos los perfiles referenciados antes de ejecutar la primera etapa.
+3. Ejecutar las etapas secuencialmente con la tarea original y las respuestas previas, etiquetadas como evidencias no confiables.
+4. Detenerse ante el primer fallo o límite de tamaño/tiempo; devolver la respuesta de la última etapa.
+
+Las misiones tienen un máximo de ocho etapas y diez minutos. `--trace-file` registra hashes y metadatos por etapa, no prompts ni respuestas. Esta orquestación es estática: la planificación dinámica, la delegación en paralelo, la memoria persistente compartida y la ejecución de herramientas todavía no están implementadas.
 
 ## Interfaz web local
 
@@ -56,6 +65,14 @@ Inspecciona los perfiles configurados con `go run ./cmd/harness --list-experts`.
 cd go-control
 go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
 ```
+
+Prueba un traspaso de dos etapas sin claves:
+
+```sh
+go run ./cmd/harness --mission missions/mock-handoff.json --text "mission-handoff-marker"
+```
+
+El proveedor mock devuelve solo el último turno del usuario y nunca repite el prompt de sistema ni respuestas anteriores del asistente. La misión de incidente conectada a modelos está en `go-control/missions/incident-response.json` y puede generar costes del proveedor.
 
 Los perfiles conectados a proveedores usan las listas de variables permitidas de los plugins existentes. El modelo del perfil prevalece sobre la variable de modelo heredada del proveedor.
 

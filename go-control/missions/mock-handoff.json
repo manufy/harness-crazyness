@@ -1,0 +1,17 @@
+{
+  "version": "1",
+  "id": "mock-handoff",
+  "name": "Key-free mission handoff check",
+  "steps": [
+    {
+      "id": "collect-marker",
+      "expert_id": "mock-demo",
+      "instruction": "Include the marker mission-handoff-marker in your simulated response."
+    },
+    {
+      "id": "carry-forward",
+      "expert_id": "mock-demo",
+      "instruction": "Echo the prior stage evidence and keep mission-handoff-marker visible."
+    }
+  ]
+}
