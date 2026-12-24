@@ -35,7 +35,17 @@ Cada experto se ejecuta en una petición independiente. Al cambiar de experto se
 
 Esto demuestra un traspaso entre perfiles dirigido por una persona. La persona copia el resultado; go-control todavía no orquesta esta secuencia.
 
-## Demo 3: petición local sin claves
+## Demo 3: recorrido de un incidente
+
+Los botones del **Incidente de transferencias** usan los mismos logs y la misma función Go sintéticos para el analista, el revisor de código y el redactor técnico. El ejemplo muestra que una cantidad negativa aumenta el saldo presentado; se deja intencionadamente sin resolver si eso infringe una regla de negocio.
+
+1. Elige **Investigar evidencias** y envía el prompt. Anota los hechos, las hipótesis y las evidencias que faltan.
+2. Copia la respuesta, elige **Revisar el código** y reemplaza el prompt precargado por una petición que incluya los hallazgos del analista. Pega los hallazgos y pide riesgos y pruebas concretas.
+3. Copia ambos resultados, elige **Redactar postmortem** y pégalos en una petición para redactar un informe breve que indique lo que se desconoce.
+
+Los datos del demo son sintéticos y cada llamada al experto es independiente. La persona pasa los resultados manualmente; no se contactan sistemas de producción ni se simula una orquestación automática.
+
+## Demo 4: petición local sin claves
 
 Elige **Probar sin API key**. Selecciona `mock-demo` y carga un prompt que comprueba el recorrido de la petición. El proveedor mock solo devuelve una respuesta simulada; no razona como un LLM ni contacta servicios externos.
 
@@ -46,7 +56,15 @@ cd go-control
 go run ./cmd/harness --expert mock-demo --text "Comprueba la selección del experto"
 ```
 
-## Demo 4: conservar el experto y cambiar el modelo
+Para ejecutar una evaluación base repetible y sin claves, con resumen legible por máquina y trazas JSONL que solo guardan metadatos:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Las aserciones de evaluación comparan texto literal; no califican la semántica. Las trazas contienen hashes y metadatos de ejecución, nunca el contenido de prompts/respuestas ni credenciales.
+
+## Demo 5: conservar el experto y cambiar el modelo
 
 Desde el directorio `go-control`, copia `experts/code-reviewer.json` a un directorio temporal de perfiles, asigna a la copia un `id` y un nombre de archivo que coincidan, y cambia solamente `provider` y `model`. Conserva las capacidades y `system_prompt`.
 

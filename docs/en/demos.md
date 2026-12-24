@@ -35,7 +35,17 @@ Each expert runs as a separate request. Switching experts clears the current cha
 
 This demonstrates a human-directed handoff between two profiles. The user copies the result; go-control does not yet orchestrate this sequence.
 
-## Demo 3: local, key-free request
+## Demo 3: production incident walkthrough
+
+The **Transfer incident** buttons use the same synthetic logs and Go function for the research analyst, code reviewer, and technical writer. The example shows a negative transfer amount increasing the displayed balance; whether that is invalid business behavior is deliberately left unknown.
+
+1. Choose **Investigate the evidence** and send the prompt. Note the facts, hypotheses, and missing evidence.
+2. Copy the answer, choose **Review the code**, then replace the prefilled prompt with a request that includes the analyst's findings. Paste the findings and ask for focused risks and tests.
+3. Copy both results, choose **Write a postmortem**, and paste them into a request for a concise report that labels unknowns.
+
+The demo data is synthetic, and each expert call is independent. The user manually carries the results between experts; no production systems are contacted and no automatic orchestration is implied.
+
+## Demo 4: local, key-free request
 
 Choose **Try without an API key**. It selects `mock-demo` and fills a prompt that verifies the request flow. The mock provider only echoes a simulated response; it does not reason like an LLM or contact an external service.
 
@@ -46,7 +56,15 @@ cd go-control
 go run ./cmd/harness --expert mock-demo --text "Check expert selection"
 ```
 
-## Demo 4: keep the expert, swap the model
+For a repeatable, key-free baseline with a machine-readable summary and metadata-only JSONL traces, run:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Evaluation assertions are literal text checks, not semantic grading. Trace records contain hashes and execution metadata, never prompt/response bodies or credentials.
+
+## Demo 5: keep the expert, swap the model
 
 From the `go-control` directory, copy `experts/code-reviewer.json` into a temporary profile directory, give the copy a new matching `id` and filename, then change only `provider` and `model`. Keep the capabilities and `system_prompt` unchanged.
 

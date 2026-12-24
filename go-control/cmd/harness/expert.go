@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"example.com/go-control/internal/protocol"
@@ -167,20 +168,25 @@ func applyExpertProfile(request protocol.Request, profile ExpertProfile) (protoc
 }
 
 func executeExpert(ctx context.Context, profile ExpertProfile, request protocol.Request) (protocol.Response, error) {
+	response, _, _, _, err := executeExpertDetailed(ctx, profile, request)
+	return response, err
+}
+
+func executeExpertDetailed(ctx context.Context, profile ExpertProfile, request protocol.Request) (protocol.Response, protocol.Request, time.Duration, string, error) {
 	request, err := applyExpertProfile(request, profile)
 	if err != nil {
-		return protocol.Response{}, err
+		return protocol.Response{}, request, 0, "", err
 	}
 	command, args, err := expertPlugin(profile)
 	if err != nil {
-		return protocol.Response{}, err
+		return protocol.Response{}, request, 0, "", err
 	}
 	environment, err := expertPluginEnvironment(profile)
 	if err != nil {
-		return protocol.Response{}, err
+		return protocol.Response{}, request, 0, "", err
 	}
-	response, _, err := executePluginRequest(ctx, command, args, environment, request)
-	return response, err
+	response, elapsed, err := executePluginRequest(ctx, command, args, environment, request)
+	return response, request, elapsed, filepath.Base(args[0]), err
 }
 
 func expertPlugin(profile ExpertProfile) (string, []string, error) {

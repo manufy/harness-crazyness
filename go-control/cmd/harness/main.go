@@ -38,19 +38,37 @@ func main() {
 	requestFile := flag.String("request", "", "archivo JSON con una petición multimodal")
 	expertID := flag.String("expert", "", "ID del experto configurado en el directorio de perfiles")
 	expertsDir := flag.String("experts-dir", "experts", "directorio de perfiles de expertos")
+	evaluationFile := flag.String("eval", "", "archivo JSON con una suite de evaluaciones")
+	traceFile := flag.String("trace-file", "", "archivo JSONL para registrar metadatos de ejecución sin contenido")
 	listExperts := flag.Bool("list-experts", false, "mostrar los perfiles de expertos disponibles")
 	serveAPI := flag.Bool("serve", false, "iniciar la API HTTP local para el frontend")
 	listenAddress := flag.String("listen", "127.0.0.1:8080", "dirección loopback de la API local")
 	flag.Parse()
 
 	if *serveAPI {
+		if *evaluationFile != "" || *traceFile != "" {
+			fatal(errors.New("--eval y --trace-file solo están disponibles en modo CLI, no con --serve"))
+		}
 		if err := serveExpertAPI(*listenAddress, *expertsDir); err != nil {
 			fatal(err)
 		}
 		return
 	}
 
+	if *evaluationFile != "" {
+		if *requestFile != "" || *expertID != "" || hasPluginCommand(os.Args[1:]) {
+			fatal(errors.New("--eval no se puede combinar con --request, --expert ni un comando de plugin"))
+		}
+		if err := runEvaluationFile(*evaluationFile, *expertsDir, *traceFile); err != nil {
+			fatal(err)
+		}
+		return
+	}
+
 	if *listExperts {
+		if *traceFile != "" {
+			fatal(errors.New("--trace-file no se puede combinar con --list-experts"))
+		}
 		profiles, err := listExpertProfiles(*expertsDir)
 		if err != nil {
 			fatal(err)
@@ -75,6 +93,7 @@ func main() {
 	var command string
 	var args []string
 	var pluginEnv []string
+	var selectedProfile *ExpertProfile
 	if *expertID != "" {
 		if hasPluginCommand(os.Args[1:]) {
 			fatal(errors.New("--expert no se puede combinar con un comando de plugin después de --"))
@@ -83,6 +102,7 @@ func main() {
 		if err != nil {
 			fatal(err)
 		}
+		selectedProfile = &profile
 		request, err = applyExpertProfile(request, profile)
 		if err != nil {
 			fatal(err)
@@ -108,6 +128,22 @@ func main() {
 	}
 	logRun(fmt.Sprintf("Ejecutando plugin: %s", safeLog(filepath.Base(command))))
 	response, pluginElapsed, err := executePluginRequest(ctx, command, args, pluginEnv, request)
+	if *traceFile != "" {
+		outcome := "success"
+		if err != nil {
+			outcome = "error"
+		}
+		pluginName := filepath.Base(command)
+		if len(args) > 0 {
+			pluginName = filepath.Base(args[0])
+		}
+		if traceErr := appendExecutionTrace(*traceFile, request, response, pluginElapsed, outcome, pluginName, selectedProfile, "", ""); traceErr != nil {
+			if err != nil {
+				fatal(fmt.Errorf("%v; además, %w", err, traceErr))
+			}
+			fatal(traceErr)
+		}
+	}
 	if err != nil {
 		if os.Getenv("GITHUB_ACTIONS") != "" {
 			fmt.Fprintln(os.Stderr, "::endgroup::")

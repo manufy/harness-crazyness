@@ -86,25 +86,53 @@ const apiBase =
           <section class="demo-panel" aria-label="Quick demos">
             <div class="demo-heading">
               <h3 data-i18n="demoTitle">Prueba un demo</h3>
-              <p data-i18n="demoIntro">Mismo caso, distintas especialidades. Elige un experto y envía el prompt.</p>
+              <p data-i18n="demoIntro">Prueba un mismo caso o un incidente sintético con distintas especialidades.</p>
             </div>
-            <div class="suggestions">
-              <button type="button" data-demo="same-case" data-expert="code-reviewer">
-                <span aria-hidden="true">⌘</span>
-                <span data-i18n="demoReviewer">Revisar el caso</span>
-              </button>
-              <button type="button" data-demo="same-case" data-expert="research-analyst">
-                <span aria-hidden="true">◇</span>
-                <span data-i18n="demoAnalyst">Analizar riesgos</span>
-              </button>
-              <button type="button" data-demo="same-case" data-expert="technical-writer">
-                <span aria-hidden="true">≋</span>
-                <span data-i18n="demoWriter">Explicarlo claramente</span>
-              </button>
-              <button type="button" data-demo="offline" data-expert="mock-demo">
-                <span aria-hidden="true">○</span>
-                <span data-i18n="demoOffline">Probar sin API key</span>
-              </button>
+            <div class="demo-group">
+              <h4 class="demo-group-title" data-i18n="sameCaseTitle">Mismo caso, tres especialistas</h4>
+              <div class="suggestions">
+                <button type="button" data-demo="same-case" data-expert="code-reviewer">
+                  <span aria-hidden="true">⌘</span>
+                  <span data-i18n="demoReviewer">Revisar el caso</span>
+                </button>
+                <button type="button" data-demo="same-case" data-expert="research-analyst">
+                  <span aria-hidden="true">◇</span>
+                  <span data-i18n="demoAnalyst">Analizar riesgos</span>
+                </button>
+                <button type="button" data-demo="same-case" data-expert="technical-writer">
+                  <span aria-hidden="true">≋</span>
+                  <span data-i18n="demoWriter">Explicarlo claramente</span>
+                </button>
+              </div>
+            </div>
+            <div class="demo-group">
+              <h4 class="demo-group-title" data-i18n="incidentTitle">Incidente de transferencias (datos sintéticos)</h4>
+              <div class="suggestions">
+                <button type="button" data-demo="incident-analyst" data-expert="research-analyst">
+                  <span aria-hidden="true">◇</span>
+                  <span data-i18n="incidentAnalyst">Investigar evidencias</span>
+                </button>
+                <button type="button" data-demo="incident-review" data-expert="code-reviewer">
+                  <span aria-hidden="true">⌘</span>
+                  <span data-i18n="incidentReviewer">Revisar el código</span>
+                </button>
+                <button type="button" data-demo="incident-report" data-expert="technical-writer">
+                  <span aria-hidden="true">≋</span>
+                  <span data-i18n="incidentWriter">Redactar postmortem</span>
+                </button>
+              </div>
+              <p class="demo-note" data-i18n="incidentNote">
+                Cada paso es independiente. Copia la respuesta antes de cambiar de experto para hacer un traspaso manual.
+              </p>
+            </div>
+            <div class="demo-group">
+              <h4 class="demo-group-title" data-i18n="offlineTitle">Comprobar el recorrido sin modelo</h4>
+              <div class="suggestions">
+                <button type="button" data-demo="offline" data-expert="mock-demo">
+                  <span aria-hidden="true">○</span>
+                  <span data-i18n="demoOffline">Probar sin API key</span>
+                </button>
+              </div>
             </div>
             <p class="demo-note" data-i18n="demoNote">
               El demo mock solo confirma el recorrido; los expertos reales necesitan credenciales de proveedor.
@@ -172,10 +200,17 @@ const apiBase =
       welcomeTitle: "Una pregunta. El experto adecuado.",
       welcomeBody: "Selecciona un perfil y empieza una conversación. El experto aplica su especialidad a cada respuesta.",
       demoTitle: "Prueba un demo",
-      demoIntro: "Mismo caso, distintas especialidades. Elige un experto y envía el prompt.",
+      demoIntro: "Prueba un mismo caso o un incidente sintético con distintas especialidades.",
+      sameCaseTitle: "Mismo caso, tres especialistas",
       demoReviewer: "Revisar el caso",
       demoAnalyst: "Analizar riesgos",
       demoWriter: "Explicarlo claramente",
+      incidentTitle: "Incidente de transferencias (datos sintéticos)",
+      incidentAnalyst: "Investigar evidencias",
+      incidentReviewer: "Revisar el código",
+      incidentWriter: "Redactar postmortem",
+      incidentNote: "Cada paso es independiente. Copia la respuesta antes de cambiar de experto para hacer un traspaso manual.",
+      offlineTitle: "Comprobar el recorrido sin modelo",
       demoOffline: "Probar sin API key",
       demoNote: "El demo mock solo confirma el recorrido; los expertos reales necesitan credenciales de proveedor.",
       demoUnavailable: "El perfil de este demo no está disponible.",
@@ -209,10 +244,17 @@ const apiBase =
       welcomeTitle: "One question. The right expert.",
       welcomeBody: "Choose a profile and start a conversation. The expert applies its specialty to every response.",
       demoTitle: "Try a demo",
-      demoIntro: "Same case, different specialties. Choose an expert and send the prompt.",
+      demoIntro: "Try one case or a synthetic incident with different specialties.",
+      sameCaseTitle: "Same case, three specialists",
       demoReviewer: "Review the case",
       demoAnalyst: "Analyze the risks",
       demoWriter: "Explain it clearly",
+      incidentTitle: "Transfer incident (synthetic data)",
+      incidentAnalyst: "Investigate the evidence",
+      incidentReviewer: "Review the code",
+      incidentWriter: "Write a postmortem",
+      incidentNote: "Each step is independent. Copy the answer before switching experts to hand it off manually.",
+      offlineTitle: "Verify the request flow without a model",
       demoOffline: "Try without an API key",
       demoNote: "The mock demo only verifies the request flow; real experts need provider credentials.",
       demoUnavailable: "This demo profile is not available.",
@@ -229,6 +271,18 @@ const apiBase =
     },
   };
 
+  const incidentEvidence = `Synthetic incident evidence:
+
+Logs:
+2026-12-01T10:15:03Z transfer account=demo-17 amount=250 balance_before=900 balance_after=650 status=200
+2026-12-01T10:15:08Z transfer account=demo-17 amount=-300 balance_before=650 balance_after=950 status=200
+2026-12-01T10:15:10Z alert name=transfer-volume-spike account=demo-17
+
+Code:
+func transfer(balance, amount int) int {
+  return balance - amount
+}`;
+
   const demoPrompts = {
     "same-case": `Analyze this Go money-transfer function. Explain what it does, identify possible correctness risks, and describe how to communicate its behavior:
 
@@ -236,6 +290,15 @@ func transfer(balance, amount int) int {
   return balance - amount
 }`,
     offline: "Confirm that this request reached the mock provider. Explain that this is a simulated response and does not call an AI model.",
+    "incident-analyst": `Analyze this incident using only the evidence below. Separate observed facts from hypotheses, list important unknowns, and recommend the next evidence to collect. Do not assume negative transfers are prohibited.
+
+${incidentEvidence}`,
+    "incident-review": `Review the code involved in this incident. Explain the behavior for negative amounts, identify correctness risks supported by the evidence, and suggest focused tests. Distinguish code behavior from unknown business policy.
+
+${incidentEvidence}`,
+    "incident-report": `Write a concise incident postmortem using only the evidence below. Separate confirmed timeline from hypotheses, state what impact is unknown, and list follow-up questions. Do not claim that negative transfers violate policy unless the evidence says so.
+
+${incidentEvidence}`,
   };
 
   const app = document.querySelector("#app");
@@ -526,7 +589,9 @@ func transfer(balance, amount int) int {
   .demo-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 7px 12px; }
   .demo-heading h3 { margin: 0; color: #e4e6ee; font-size: 12px; }
   .demo-heading p, .demo-note { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
-  .demo-panel .suggestions { justify-content: flex-start; margin-top: 10px; }
+  .demo-group { margin-top: 12px; }
+  .demo-group-title { margin: 0; color: #b7bdcd; font-size: 10px; font-weight: 700; }
+  .demo-panel .suggestions { justify-content: flex-start; margin-top: 7px; }
   .demo-panel .suggestions button { font-size: 10px; }
   .demo-panel .suggestions button:disabled { opacity: .45; cursor: not-allowed; }
   .demo-note { margin-top: 9px; }

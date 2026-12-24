@@ -27,6 +27,16 @@ El host escribe logs de ciclo de vida en `stderr` en este orden: fecha UTC, tiem
 
 En GitHub Actions, la salida del plugin aparece dentro de un grupo plegable y los errores generan una anotación. Los logs no exponen claves, payloads completos ni datos en base64.
 
+En una ejecución CLI, `--trace-file ruta.jsonl` añade un registro estructurado por ejecución. Incluye fechas, identificadores del experto/proveedor/modelo, duración, resultado y hashes SHA-256 de la petición y respuesta efectivas; no guarda prompts, respuestas ni credenciales. Mantén los archivos de trazas en una ubicación privada, porque un hash puede revelar si coincide con una entrada que alguien pueda adivinar.
+
+Ejecuta la suite determinista incluida sin una clave de modelo:
+
+```sh
+go run ./cmd/harness --eval evals/mock-demo.json --trace-file /tmp/go-control-eval.jsonl
+```
+
+Las suites usan JSON versionado con el ID del experto, prompts y aserciones explícitas `contains`/`not_contains`. El comando imprime un resumen legible por máquina y termina con error si falla algún caso. Son comprobaciones reproducibles del contrato y del flujo, no una puntuación de calidad semántica; los expertos conectados a modelos pueden variar sus respuestas y generar costes del proveedor.
+
 ## Pruébalo gratis, sin API key
 
 El workflow manual ofrece un proveedor **mock** que no llama a ningún LLM, no necesita claves y devuelve una respuesta simulada. Sirve para comprobar el runner remoto, Go, Python, el protocolo y el workflow.
